@@ -8,7 +8,9 @@ Choose **Explore Payment Gateway demo**. Open a finding with two reviewers and e
 
 To add feedback, choose **Import review**, enter the reviewer and paste numbered items, bullet points or paragraphs. Preview lets you edit interpretations without changing quotations. The parser fixes source boundaries at preview. If a paragraph needs splitting, revise the source before committing. Matching preserves case, punctuation, quantities and negation. A new occurrence on a decided finding flags it for reconsideration. Verification is recorded by the user.
 
-Similarity suggestions, independent membership auditing and conflict resolution remain pending.
+Choose **Compare** to see which findings two reviews share and which appear in only one. Select **Conflicts** to link opposing recommendations, such as the two different timeout values. Deferred conflicts stay in Needs attention. Resolving a conflict requires an explanation and leaves individual decisions unchanged. The report includes the pair, status and reasoning.
+
+You can paste an optional document during project creation and inspect it above the findings list. Similarity suggestions and independent membership auditing are pending.
 
 ## Local setup
 

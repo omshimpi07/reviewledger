@@ -1,7 +1,8 @@
 import { useEffect,useState } from 'react'
-import { Link,useParams,useNavigate } from 'react-router-dom'
+import { Link,useParams,useNavigate,useBlocker } from 'react-router-dom'
 import { Layers,Folder,Download,Plus,Search,CheckCircle2,Circle,Clock,MinusCircle,ArrowLeft,Files,List,History } from 'lucide-react'
 import { attention,call,message,reconsider,statuses,type Project,type Finding,type Entry,type Source } from './ledger.js'
+import { Compare } from './Compare.js'
 import { Import } from './Import.js'
 import css from './Workspace.module.css'
 
@@ -18,6 +19,7 @@ function Ledger({id}:{id:string}){
   const [error,fail]=useState('')
   const [query,search]=useState('')
   const [filter,select]=useState('All')
+  const [comparing,compare]=useState(false)
   const [importing,open]=useState(false)
   const [dirty,mark]=useState(false)
   const [saving,setSaving]=useState(false)
@@ -33,16 +35,27 @@ function Ledger({id}:{id:string}){
     return ()=>controller.abort()
   },[path])
   useEffect(()=>{
-    if(!dirty)return
+    if(!dirty&&!importing&&!comparing)return
     function warn(e:BeforeUnloadEvent){e.preventDefault();e.returnValue=true}
     window.addEventListener('beforeunload',warn)
     return ()=>window.removeEventListener('beforeunload',warn)
-  },[dirty])
+  },[dirty,importing,comparing])
+  const blocker=useBlocker(({historyAction})=>historyAction==='POP'&&(dirty||saving||importing||comparing))
+  useEffect(()=>{
+    if(blocker.state!=='blocked')return
+    if(saving||importing||comparing||!confirm('Discard unsaved decision changes?')){
+      blocker.reset()
+    }else{
+      mark(false)
+      blocker.proceed()
+    }
+  },[blocker,saving,importing,comparing])
   if(!p)return <main className={css.loading}><p role="status">{error||'Loading findings…'}</p><Link to="/projects">Back to projects</Link></main>
   const entries=new Map(p.recommendations.map(r=>[r.id,r]))
   const reviews=new Map(p.reviews.map(r=>[r.id,r]))
   const names=(f:Finding)=>Array.from(new Set(f.recommendationIds.map(k=>reviews.get(entries.get(k)!.reviewId)!.reviewerName))).join(' · ')
-  const matches=(f:Finding,t:string)=>t==='All'||(t==='Needs attention'?attention(f):f.decision.status===t)
+  const unresolved=new Set(p.relationships.filter(r=>r.resolutionStatus!=='Resolved').flatMap(r=>r.findingIds))
+  const matches=(f:Finding,t:string)=>t==='All'||(t==='Needs attention'?(attention(f)||unresolved.has(f.id)):f.decision.status===t)
   const rows=p.findings.filter(f=>matches(f,filter)&&[f.number,f.title,names(f),...f.recommendationIds.map(k=>entries.get(k)!.displayText)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   const selected=rows.find(f=>f.id===findingId)??rows[0]
   const allow=()=>!saving&&(!dirty||confirm('Discard unsaved decision changes?'))
@@ -65,7 +78,9 @@ function Ledger({id}:{id:string}){
       <nav><Link to="/projects" aria-label="Projects" title="Projects" onClick={e=>{if(!allow())e.preventDefault()}}><Folder/></Link><List color="#8caeff"/></nav>
       <main>
         <div className="bar"><h1>Findings <small>{p.findings.length}</small></h1>
+          {p.findings.length>1&&<button className="compare" disabled={dirty||saving} onClick={()=>compare(true)}>Compare{unresolved.size?' · Conflicts':''}</button>}
           <button className="primary" disabled={dirty||saving} onClick={()=>open(true)}><Plus size={17}/>Import review</button></div>
+        {p.document&&<details><summary>Project document · {p.document.title} · v{p.document.version}</summary><pre>{p.document.content}</pre></details>}
         <div className="tabs">{['All',...statuses,'Needs attention'].map(t=><button key={t} disabled={dirty||saving} aria-pressed={filter===t} onClick={()=>select(t)}>{t} <small>{p.findings.filter(f=>matches(f,t)).length}</small></button>)}</div>
         <label className="search"><Search size={17}/><input type="search" aria-label="Search findings" placeholder="Search findings or reviewers…" disabled={dirty||saving} value={query} onChange={e=>search(e.target.value)}/></label>
         <div className="rows">
@@ -73,7 +88,7 @@ function Ledger({id}:{id:string}){
             const Icon=({Accepted:CheckCircle2,Deferred:Clock,Declined:MinusCircle} as Record<string,typeof Circle>)[f.decision.status]??Circle
             return <button key={f.id} className="row" aria-pressed={selected===f} onClick={()=>{if(f!==selected||!findingId)go(f.id)}}>
               <Icon size={17}/><code>{f.number}</code>
-              <span><strong>{f.title}</strong><small>{names(f)}{reconsider(f)&&' · New evidence'}</small></span>
+              <span><strong>{f.title}</strong><small>{names(f)}{unresolved.has(f.id)&&<em> · Conflict</em>}{reconsider(f)&&' · New evidence'}</small></span>
               <span>{f.decision.status}</span></button>
           })}
           {!rows.length&&<p>{p.findings.length?'No matches. Try another search or filter.':'Import a review to see recommendations and their sources.'}</p>}
@@ -82,6 +97,7 @@ function Ledger({id}:{id:string}){
       </main>
       {selected?<Inspector key={selected.id+':'+p.revision} {...{p,token,entries,reviews,mark,saving,setSaving,dirty}} f={selected} back={()=>go()} reload={()=>reload()}/>:<aside><Files/><p>Select a finding to inspect evidence.</p></aside>}
     </div>
+    {comparing&&<Compare {...{p,token,selected}} close={()=>compare(false)} reload={()=>reload()} inspect={key=>{compare(false);search('');select('All');go(key)}}/>}
     {importing&&<Import p={p} token={token} close={()=>open(false)} done={reload}/>}
   </div>
 }
@@ -133,11 +149,11 @@ function Inspector({p,token,f,entries,reviews,dirty,saving,mark,setSaving,back,r
       <p>{a.nextValue.decision.status} · {a.nextValue.decision.rationale}</p>{a.nextValue.implementation&&<p>{a.nextValue.implementation.status} · {a.nextValue.implementation.note}</p>}</article>):<p>No decisions yet.</p>:
       f.recommendationIds.map(k=>{const entry=entries.get(k)!;return <Evidence key={k} entry={entry} review={reviews.get(entry.reviewId)!} id={p.id}/>})}</div>
     <fieldset disabled={saving}>
-      <label>Decision<select value={draft.decision} onChange={e=>change({decision:e.target.value})}>{statuses.map(s=><option key={s}>{s}</option>)}</select></label>
-      <label>Rationale<textarea rows={2} maxLength={2000} placeholder="Why this decision?" value={draft.rationale} onChange={e=>change({rationale:e.target.value})}/></label>
+      <label>Decision<select autoComplete="off" value={draft.decision} onChange={e=>change({decision:e.target.value})}>{statuses.map(s=><option key={s}>{s}</option>)}</select></label>
+      <label>Rationale<textarea autoComplete="off" rows={2} maxLength={2000} placeholder="Why this decision?" value={draft.rationale} onChange={e=>change({rationale:e.target.value})}/></label>
       {draft.decision==='Accepted'&&<>
-        <label>Implementation<select value={draft.implementation} onChange={e=>change({implementation:e.target.value})}>{['NotStarted','InProgress','Implemented','Verified'].map((s,i)=><option key={s} value={s}>{['Not started','In progress','Implemented','Verified'][i]}</option>)}</select></label>
-        <label>Verification notes<textarea rows={2} maxLength={2000} value={draft.note} onChange={e=>change({note:e.target.value})}/></label>
+        <label>Implementation<select autoComplete="off" value={draft.implementation} onChange={e=>change({implementation:e.target.value})}>{['NotStarted','InProgress','Implemented','Verified'].map((s,i)=><option key={s} value={s}>{['Not started','In progress','Implemented','Verified'][i]}</option>)}</select></label>
+        <label>Verification notes<textarea autoComplete="off" rows={2} maxLength={2000} value={draft.note} onChange={e=>change({note:e.target.value})}/></label>
       </>}
       {error&&<p role="alert">{error}</p>}
       <footer>{dirty&&<small>Unsaved</small>}<button disabled={!dirty} onClick={()=>{set(initial);mark(false);fail('')}}>Cancel</button>

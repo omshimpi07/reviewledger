@@ -85,6 +85,7 @@ function Editor({action,token,close}:{action:Action;token:string;close:(saved:bo
   const project = action.kind === 'create' ? undefined : action.project
   const deleting = action.kind === 'delete'
   const [name,setName] = useState(project?.name ?? '')
+  const [content,setContent] = useState('')
   const [description,setDescription] = useState(project?.description ?? '')
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
@@ -100,7 +101,7 @@ function Editor({action,token,close}:{action:Action;token:string;close:(saved:bo
       await api(project ? 'projects/'+encodeURIComponent(project.id) : 'projects', {
         method:deleting ? 'DELETE' : project ? 'PATCH' : 'POST',
         headers:{'Content-Type':'application/json','X-CSRF-Token':token},
-        body:JSON.stringify({expectedRevision:project?.revision,...(deleting ? {} : {name:name.trim(),description})}),
+        body:JSON.stringify({expectedRevision:project?.revision,...(deleting ? {} : {name:name.trim(),description,document:!project&&content.trim()?{title:name.trim(),content}:undefined})}),
         signal:AbortSignal.timeout(12000)
       })
       close(true)
@@ -121,6 +122,7 @@ function Editor({action,token,close}:{action:Action;token:string;close:(saved:bo
       {deleting ? <p>Delete “{project?.name}” and all its reviews? This cannot be undone.</p> : <>
         <label>Project name<input required maxLength={120} value={name} disabled={busy} onChange={e => setName(e.target.value)}/></label>
         <label>Description (optional)<textarea rows={4} maxLength={2000} value={description} disabled={busy} onChange={e => setDescription(e.target.value)}/></label>
+        {!project&&<label>Project document (optional)<textarea rows={3} value={content} disabled={busy} maxLength={100000} onChange={e=>setContent(e.target.value)}/></label>}
       </>}
       {error && <p role="alert">{error}</p>}
       <footer>

@@ -21,10 +21,16 @@ export function report(p:ProjectRecord) {
     p.reviews.length+' reviews · '+p.recommendations.length+' recommendations · '+p.findings.length+' findings',
     '## Reviewers', ...p.reviews.map((r,i)=>literal((i+1)+'. '+r.reviewerName+' ('+r.reviewerType+')')),
     '## Outstanding work']
-  const pending = p.findings.filter(f=>['Open','Deferred'].includes(f.decision.status) ||
+  const unresolved = p.relationships.filter(r=>r.type==='Conflicting' && r.resolutionStatus!=='Resolved')
+  const pending = p.findings.filter(f=>unresolved.some(r=>r.findingIds.includes(f.id)) || ['Open','Deferred'].includes(f.decision.status) ||
     f.membershipRevision>f.decision.reviewedMembershipRevision ||
     (f.decision.status==='Accepted' && f.implementation?.status!=='Verified'))
   lines.push(pending.map(f=>f.number).join(', ') || 'None recorded.')
+  lines.push('## Conflicts',unresolved.length+' unresolved')
+  for(const link of p.relationships){
+    const pair=link.findingIds.map(id=>p.findings.find(f=>f.id===id)?.number)
+    lines.push(pair.join(' ↔ ')+' · '+link.type+' · '+link.resolutionStatus,literal(link.resolution),literal(link.rationale))
+  }
   for (const f of p.findings) {
     lines.push('## '+f.number,literal(f.title), 'Decision — '+f.decision.status,literal(f.decision.rationale))
     if (f.implementation) lines.push('Implementation (user reported) — '+f.implementation.status,literal(f.implementation.note))
@@ -83,6 +89,60 @@ export function ledgerRoutes(db:Db) {
       throw new ProjectPersistenceError('STALE_REVISION')
     }
     res.json({data:{revision:p.revision}})
+  })
+  const relationships='/projects/:id/relationships'
+  const version=z.strictObject({expectedRevision:z.number().int().positive()})
+  const create=version.extend({findingIds:z.tuple([z.uuid(),z.uuid()])})
+  const resolve=version.extend({
+    resolutionStatus:z.enum(['Open','Deferred','Resolved']),
+    resolution:z.string().trim().max(2000),
+    rationale:z.string().trim().max(2000)
+  })
+  router.all([relationships,relationships+'/:link'],async(req,res,next)=>{
+    const id=z.string().parse(req.params.id)
+    const link=z.uuid().optional().parse(req.params.link)
+    if(link ? !['PATCH','DELETE'].includes(req.method) : req.method!=='POST')return next()
+    const workspaceId=req.session.workspaceId!
+    const project=await getProject(db,workspaceId,id!)
+    const action = !link ? {...create.parse(req.body),kind:'create' as const}
+      : req.method==='DELETE' ? {...version.parse(req.body),kind:'delete' as const}
+      : {...resolve.parse(req.body),kind:'resolve' as const}
+    if(action.expectedRevision!==project.revision)throw new ProjectPersistenceError('STALE_REVISION')
+    const now=new Date()
+    const previous=project.relationships.find(r=>r.id===link)
+    let updated:ProjectRecord['relationships'][number]|null=null
+    if(action.kind==='create'){
+      const pair=action.findingIds.sort()
+      if(pair[0]===pair[1] || !pair.every(key=>project.findings.some(f=>f.id===key)) ||
+        project.relationships.some(r=>r.findingIds.every(key=>pair.includes(key))) || project.relationships.length>=500){
+        res.status(422).json({error:{code:'INVALID_PAIR',message:'Choose two distinct, unlinked findings within this project.'}})
+        return
+      }
+      updated={id:randomUUID(),findingIds:pair,type:'Conflicting',resolutionStatus:'Open',resolution:'',rationale:'',updatedAt:now}
+      project.relationships.push(updated)
+    }else{
+      if(!previous)throw new ProjectPersistenceError('NOT_FOUND')
+      if(action.kind==='resolve'){
+        if(action.resolutionStatus==='Resolved' && (!action.resolution || !action.rationale)){
+          res.status(422).json({error:{code:'INCOMPLETE',message:'Record a resolution and rationale.'}})
+          return
+        }
+        updated={...previous,resolutionStatus:action.resolutionStatus,resolution:action.resolution,rationale:action.rationale,updatedAt:now}
+        project.relationships[project.relationships.indexOf(previous)]=updated
+      }else project.relationships.splice(project.relationships.indexOf(previous),1)
+    }
+    project.activity.push({id:randomUUID(),type:'conflict.changed',entityId:updated?.id??previous!.id,
+      previousValue:previous??null,nextValue:updated,createdAt:now})
+    project.revision++
+    project.updatedAt=now
+    assertProjectBsonSize(project)
+    const saved=await collection.updateOne({_id:project._id,workspaceId,revision:action.expectedRevision,expiresAt:{$gt:new Date()}},
+      {$set:{relationships:project.relationships,activity:project.activity,updatedAt:now},$inc:{revision:1}})
+    if(!saved.matchedCount){
+      await getProject(db,workspaceId,id!)
+      throw new ProjectPersistenceError('STALE_REVISION')
+    }
+    res.status(link?200:201).json({data:{revision:project.revision,relationship:updated}})
   })
   return router
 }

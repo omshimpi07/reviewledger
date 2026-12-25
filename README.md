@@ -1,6 +1,14 @@
 # ReviewLedger
 
-ReviewLedger helps developers organize technical reviews by project. The current build supports isolated guest workspaces, project creation, editing, deletion and refresh persistence. Review imports, findings, decisions and export are under development.
+ReviewLedger helps developers organize technical reviews by project. Import independent technical reviews, consolidate exact duplicates, inspect the original passages and export an engineering decision record. Guest projects persist across refreshes and server restarts.
+
+## Try the fictional example
+
+Choose **Explore Payment Gateway demo**. Open a finding with two reviewers and expand Original context. Record a decision, rationale and implementation status, then reload and inspect History. Export downloads a Markdown snapshot of the saved project. Opening the demo again preserves your changes.
+
+To add feedback, choose **Import review**, enter the reviewer and paste numbered items, bullet points or paragraphs. Preview lets you edit interpretations without changing quotations. The parser fixes source boundaries at preview. If a paragraph needs splitting, revise the source before committing. Matching preserves case, punctuation, quantities and negation. A new occurrence on a decided finding flags it for reconsideration. Verification is recorded by the user.
+
+Similarity suggestions, independent membership auditing and conflict resolution remain pending.
 
 ## Local setup
 
@@ -29,5 +37,7 @@ Use a local MongoDB instance on port 27017. Tests use the disposable reviewledge
 ## Development record
 
 C01 used Code0 to implement the MongoDB connection lifecycle, bounded project repository, unique quota slots, session foundation and integration tests. Independent verification exercised concurrent writes, a server restart and cross-guest requests. We moved guest creation behind explicit workspace bootstrap and tightened test database restrictions.
+
+C02 used Code0 for parsing, source offsets, exact grouping, atomic review imports, replay handling and integration tests. An independent fixture exposed a dropped-span bug. The server now checks every submitted range against a freshly parsed preview. After the correction, four fictional reviews produced 16 recommendations and 14 open findings, with both duplicate pairs attributed. Browser checks covered edited text, decision history, competing saves, new evidence and Markdown output.
 
 Codex assisted with client and Express development, integration, independent tests and review. No Aura code has been imported. Geist licenses are in client/public. The server currently targets local HTTP only. Public hosting is pending.

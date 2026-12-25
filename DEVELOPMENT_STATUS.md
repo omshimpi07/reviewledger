@@ -15,3 +15,6 @@ C01 prompt submitted by owner, awaiting plan and approval. Project controls at /
 
 ## M1 and local M2 verified at 08:07 IST, about 11 h 58 min left
 8f2928c implements guest CRUD and MongoDB. Code0 C01 reviewed and integrated. Type check, lint, build, 13 Vitest tests, 5 Edge tests (one real CRUD, two simulated CRUD, two shell) and node tests/restart.mjs passed after moving workspace creation to explicit bootstrap and correcting the expiry test. Local production bundle only. Hosting and external AI disabled. Test sessions expire via TTL. M3 next, owner runs C02 from .local/C02.txt in Code0, then inspect diff and independently verify. C03 remains reserved.
+
+## 08:28 IST, about 11 h 37 min remaining
+C02 complete in c6e8dec. Independent Payment Gateway test caught missing source spans accepted (201). Fixed, verified 4/16/14, replay and source attribution. 7db1bc7 adds M3 preview, M4 evidence, M5 decision workflow and M7 demo/export. Build, check, lint, 20 server tests, 7 browser tests including simulated failures, restart and private fixture checks passed. Mobile export wrapping fixed. No public deployment. Drafts may be lost on navigation via browser history. Next owner Code0 C03 via .local/C03.txt, verify against private probes, wire M6, finish M8/M9 and submission. No live providers.

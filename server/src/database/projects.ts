@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import {
   BSON,
   MongoServerError,
@@ -8,6 +8,7 @@ import {
   type WithId
 } from 'mongodb'
 import { z } from 'zod'
+import { exactGroupingKey, parseReviewText } from '../reviews/parser.js'
 
 export const MAX_PROJECT_BSON_BYTES = 8 * 1024 * 1024
 const MAX_PROJECTS_PER_WORKSPACE = 10
@@ -156,6 +157,68 @@ export class ProjectPersistenceError extends Error {
     this.name = 'ProjectPersistenceError'
   }
 }
+
+export class ReviewImportError extends Error {
+  constructor(
+    readonly code:
+      | 'INVALID_SPANS'
+      | 'IMPORT_REUSED'
+      | 'STALE_REVISION'
+      | 'NOT_FOUND'
+      | 'REVIEW_NOT_FOUND'
+      | 'IMPORT_LIMIT'
+      | 'DOCUMENT_TOO_LARGE'
+  ) {
+    super(code)
+    this.name = 'ReviewImportError'
+  }
+}
+
+export interface ReviewRecommendationInput {
+  start: number
+  end: number
+  displayText: string
+}
+
+export interface ReviewImportInput {
+  expectedRevision: number
+  importId: string
+  reviewerName: string
+  reviewerType: 'human' | 'ai' | 'other'
+  originalText: string
+  recommendations: ReviewRecommendationInput[]
+}
+
+export interface ImportedOccurrence {
+  id: string
+  findingId: string
+  findingNumber: string
+  originalStart: number
+  originalEnd: number
+  originalText: string
+  displayText: string
+  wasEdited: boolean
+}
+
+export interface ReviewImportResult {
+  reviewId: string
+  revision: number
+  replayed: boolean
+  recommendations: ImportedOccurrence[]
+}
+
+const reviewImportInputSchema = z.strictObject({
+  expectedRevision: z.number().int().positive(),
+  importId: z.string().min(1).max(128),
+  reviewerName: z.string().trim().min(1).max(100),
+  reviewerType: z.enum(['human', 'ai', 'other']),
+  originalText: z.string().min(1).max(25_000),
+  recommendations: z.array(z.strictObject({
+    start: z.number().int().nonnegative(),
+    end: z.number().int().positive(),
+    displayText: z.string().max(25_000).refine((text) => text.trim().length > 0)
+  })).max(100)
+})
 
 export function assertProjectBsonSize(project: ProjectRecord): number {
   const parsed = ProjectRecordSchema.parse(project)
@@ -401,6 +464,268 @@ export async function deleteProject(
     { projection: { revision: 1 } }
   )
   classifyMiss(owned, expectedRevision)
+}
+
+function canonicalDigest(input: Omit<ReviewImportInput, 'expectedRevision'>): string {
+  return createHash('sha256').update(JSON.stringify({
+    importId: input.importId,
+    reviewerName: input.reviewerName,
+    reviewerType: input.reviewerType,
+    originalText: input.originalText,
+    recommendations: input.recommendations.map(({ start, end, displayText }) => ({
+      start,
+      end,
+      displayText
+    }))
+  })).digest('hex')
+}
+
+function importResult(
+  project: ProjectRecord,
+  reviewId: string,
+  replayed: boolean
+): ReviewImportResult {
+  const review = project.reviews.find(({ id }) => id === reviewId)
+  if (!review) throw new ReviewImportError('REVIEW_NOT_FOUND')
+  const recommendations = project.recommendations
+    .filter(({ reviewId: sourceReviewId }) => sourceReviewId === reviewId)
+    .map((recommendation) => {
+      const finding = project.findings.find(({ recommendationIds }) =>
+        recommendationIds.includes(recommendation.id))
+      if (!finding) throw new ReviewImportError('NOT_FOUND')
+      return {
+        id: recommendation.id,
+        findingId: finding.id,
+        findingNumber: finding.number,
+        originalStart: recommendation.originalStart,
+        originalEnd: recommendation.originalEnd,
+        originalText: review.originalText.slice(
+          recommendation.originalStart,
+          recommendation.originalEnd
+        ),
+        displayText: recommendation.displayText,
+        wasEdited: recommendation.wasEdited
+      }
+    })
+  return { reviewId, revision: project.revision, replayed, recommendations }
+}
+
+function findReplay(
+  project: ProjectRecord,
+  importId: string,
+  digest: string
+): ReviewImportResult | undefined {
+  const review = project.reviews.find(({ importId: savedImportId }) => savedImportId === importId)
+  if (!review) return undefined
+  if (review.requestDigest !== digest) throw new ReviewImportError('IMPORT_REUSED')
+  return importResult(project, review.id, true)
+}
+
+function validateReviewSpans(rawText: string, spans: ReviewRecommendationInput[]): void {
+  if (spans.length === 0) throw new ReviewImportError('INVALID_SPANS')
+  const preview = parseReviewText(rawText)
+  if (preview.length !== spans.length || preview.some(({start,end}, i) =>
+    spans[i]?.start !== start || spans[i]?.end !== end)) {
+    throw new ReviewImportError('INVALID_SPANS')
+  }
+  let previousEnd = -1
+  for (const span of spans) {
+    if (
+      span.start < 0 ||
+      span.end <= span.start ||
+      span.end > rawText.length ||
+      span.start < previousEnd ||
+      rawText.slice(span.start, span.end).trim().length === 0
+    ) {
+      throw new ReviewImportError('INVALID_SPANS')
+    }
+    previousEnd = span.end
+  }
+}
+
+function makeImportCandidate(
+  project: ProjectRecord,
+  input: ReviewImportInput,
+  digest: string,
+  now: Date
+): { candidate: ProjectRecord; reviewId: string } {
+  validateReviewSpans(input.originalText, input.recommendations)
+  if (
+    project.reviews.length >= 25 ||
+    project.recommendations.length + input.recommendations.length > 500
+  ) {
+    throw new ReviewImportError('IMPORT_LIMIT')
+  }
+
+  const reviewId = randomUUID()
+  const documentVersion = project.document?.version
+  const review = {
+    id: reviewId,
+    importId: input.importId,
+    requestDigest: digest,
+    reviewerName: input.reviewerName,
+    reviewerType: input.reviewerType,
+    originalText: input.originalText,
+    ...(documentVersion === undefined ? {} : { documentVersion }),
+    importedAt: now
+  }
+  const recommendations = input.recommendations.map((span) => ({
+    id: randomUUID(),
+    reviewId,
+    originalStart: span.start,
+    originalEnd: span.end,
+    displayText: span.displayText,
+    wasEdited: span.displayText !== input.originalText.slice(span.start, span.end),
+    createdAt: now
+  }))
+
+  const reviewById = new Map(project.reviews.map((entry) => [entry.id, entry]))
+  const groupedFindingIds = new Map<string, string | null>()
+  for (const existing of project.recommendations) {
+    const sourceReview = reviewById.get(existing.reviewId)
+    if (!sourceReview || sourceReview.documentVersion !== documentVersion) continue
+    const key = exactGroupingKey(
+      sourceReview.originalText.slice(existing.originalStart, existing.originalEnd)
+    )
+    if (!key) continue
+    const memberships = project.findings.filter(({ recommendationIds }) =>
+      recommendationIds.includes(existing.id))
+    if (memberships.length !== 1) continue
+    const prior = groupedFindingIds.get(key)
+    const membership = memberships[0]!
+    groupedFindingIds.set(key, prior === undefined ? membership.id : prior === membership.id ? prior : null)
+  }
+
+  const findings = project.findings.map((finding) => ({
+    ...finding,
+    recommendationIds: [...finding.recommendationIds]
+  }))
+  let nextFindingNumber = project.nextFindingNumber
+  for (const recommendation of recommendations) {
+    const key = exactGroupingKey(
+      input.originalText.slice(recommendation.originalStart, recommendation.originalEnd)
+    )
+    let findingId = key ? groupedFindingIds.get(key) : undefined
+    if (!findingId) {
+      const newFinding = {
+        id: randomUUID(),
+        number: `RL-${String(nextFindingNumber).padStart(3, '0')}`,
+        title: recommendation.displayText.trim().slice(0, 120),
+        recommendationIds: [],
+        membershipRevision: 1,
+        decision: {
+          status: 'Open',
+          rationale: '',
+          reviewedMembershipRevision: 0,
+          updatedAt: now
+        },
+        implementation: null
+      }
+      if (findings.length >= 500) throw new ReviewImportError('IMPORT_LIMIT')
+      nextFindingNumber += 1
+      findings.push(newFinding)
+      findingId = newFinding.id
+      if (key) groupedFindingIds.set(key, findingId)
+    }
+    const finding = findings.find(({ id }) => id === findingId)
+    if (!finding) throw new ReviewImportError('NOT_FOUND')
+    if (finding.recommendationIds.length > 0) finding.membershipRevision += 1
+    finding.recommendationIds.push(recommendation.id)
+  }
+
+  const candidate: ProjectRecord = {
+    ...project,
+    revision: project.revision + 1,
+    nextFindingNumber,
+    reviews: [...project.reviews, review],
+    recommendations: [...project.recommendations, ...recommendations],
+    findings,
+    activity: [...project.activity, {
+      id: randomUUID(),
+      type: 'review.imported',
+      entityId: reviewId,
+      previousValue: { revision: project.revision },
+      nextValue: {
+        reviewId,
+        recommendationCount: recommendations.length,
+        findingCount: findings.length - project.findings.length
+      },
+      createdAt: now
+    }],
+    updatedAt: now
+  }
+  const result = ProjectRecordSchema.parse(candidate)
+  if (BSON.calculateObjectSize(result) > 6 * 1024 * 1024) {
+    throw new ReviewImportError('DOCUMENT_TOO_LARGE')
+  }
+
+  return { candidate: result, reviewId }
+}
+
+export async function importReview(
+  db: Db,
+  workspaceId: string,
+  projectId: string,
+  input: ReviewImportInput,
+  now = new Date()
+): Promise<ReviewImportResult> {
+  const parsed = reviewImportInputSchema.parse(input)
+  const { expectedRevision, ...canonicalInput } = parsed
+  const digest = canonicalDigest(canonicalInput)
+  const collection = db.collection<ProjectRecord>('projects')
+  const objectId = parseProjectId(projectId)
+  const ownerFilter: Filter<ProjectRecord> = {
+    _id: objectId,
+    workspaceId,
+    expiresAt: { $gt: now }
+  }
+  const project = await collection.findOne(ownerFilter)
+  if (!project) throw new ReviewImportError('NOT_FOUND')
+
+  const replay = findReplay(project, parsed.importId, digest)
+  if (replay) return replay
+  if (project.revision !== expectedRevision) throw new ReviewImportError('STALE_REVISION')
+
+  const { candidate, reviewId } = makeImportCandidate(project, parsed, digest, now)
+  const updated = await collection.findOneAndUpdate(
+    { ...ownerFilter, revision: expectedRevision },
+    {
+      $set: {
+        reviews: candidate.reviews,
+        recommendations: candidate.recommendations,
+        findings: candidate.findings,
+        activity: candidate.activity,
+        nextFindingNumber: candidate.nextFindingNumber,
+        updatedAt: candidate.updatedAt
+      },
+      $inc: { revision: 1 }
+    },
+    { returnDocument: 'after' }
+  )
+  if (updated) return importResult(updated, reviewId, false)
+
+  const latest = await collection.findOne(ownerFilter)
+  if (!latest) throw new ReviewImportError('NOT_FOUND')
+  const concurrentReplay = findReplay(latest, parsed.importId, digest)
+  if (concurrentReplay) return concurrentReplay
+  throw new ReviewImportError('STALE_REVISION')
+}
+
+export async function getReviewSource(
+  db: Db,
+  workspaceId: string,
+  projectId: string,
+  reviewId: string,
+  now = new Date()
+): Promise<{
+  review: ProjectRecord['reviews'][number]
+  recommendations: ImportedOccurrence[]
+}> {
+  const project = await getProject(db, workspaceId, projectId, now)
+  const review = project.reviews.find(({ id }) => id === reviewId)
+  if (!review) throw new ReviewImportError('REVIEW_NOT_FOUND')
+  const recommendations = importResult(project, review.id, false).recommendations
+  return { review, recommendations }
 }
 
 function randomUuid(): string {

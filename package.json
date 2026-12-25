@@ -1,0 +1,40 @@
+{
+  "name": "reviewledger",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w server\" \"npm run dev -w client\"",
+    "check": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run server/tests",
+    "test:api": "vitest run server/tests/api.test.ts",
+    "test:e2e": "playwright test",
+    "build": "npm run check && npm run build -w client && tsc -p server",
+    "start": "node --env-file-if-exists=.env.local server/dist/server.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/express": "5.0.6",
+    "@types/express-session": "1.19.0",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/supertest": "7.2.1",
+    "@vitejs/plugin-react": "6.4.0",
+    "concurrently": "10.1.0",
+    "eslint": "10.17.0",
+    "supertest": "7.3.2",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,11 @@
+# ReviewLedger development status
+
+25 Dec 2026, 07:35 IST. Due 20:05 IST assuming local Gmail time. About 12 h 30 min left. Prioritize the manual workflow and reserve time for submission.
+
+M0 foundation committed in 846ce92. Node 24.14, npm 11.9, Git 2.49, MongoDB service running, Code0 2.3.9 installed. Account access unverified. No Aura code imported. The assessment requires 3–5 Code0 activities and gives no explicit ruling on other assistants or prior source.
+
+- Build including type check, lint and four Supertest cases passed after fixing Geist imports.
+- Two Edge Playwright tests passed at 1366×768 and 320×768 using built assets, real health requests and simulated network failure. Captures saved privately.
+- No database operations, business workflows, clean checkout or hosted deployment tested. Local HTTP only. No push or provider calls.
+- M1 next. Owner opens Code0 in this repository and requests C01 planning using .local/contracts.md. Review and approve the plan personally before implementation. Return the diff and observed results for independent verification against an isolated disposable database. Keep evidence outside Git.
+- C01 persistence, C02 review import, C03 matching and coverage, C04 inspector and decisions, C05 regression review all pending. M2–M9 remain open.

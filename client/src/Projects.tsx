@@ -1,9 +1,10 @@
 import { useEffect, useState, useRef } from 'react'
-import { Folder, Layers, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Folder, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Brand } from './Brand.js'
 import css from './Projects.module.css'
 
-type Project = { id:string; name:string; description:string; revision:number }
+type Project = { id:string; name:string; description:string; revision:number;counts?:{reviews:number;findings:number} }
 type Action = { kind:'create' } | { kind:'edit'|'delete'; project:Project }
 
 async function api<T>(path:string, options:RequestInit):Promise<T> {
@@ -56,22 +57,27 @@ export function Projects() {
   }, [reload])
 
   return <div className={css.page}>
-    <header><Layers color="#608cff" aria-hidden />ReviewLedger <small>Guest workspace</small></header>
+    <header><Brand/>ReviewLedger <small>Guest workspace</small></header>
     <main>
       <div className={css.row}>
         <h1>Projects</h1>
         {projects && <button onClick={() => setAction({kind:'create'})}><Plus size={16}/>New project</button>}
       </div>
-      {projects && <button className={css.demo} disabled={opening} onClick={demo}>{opening?'Opening…':'Explore Payment Gateway demo →'}</button>}
+      <p className={css.intro}>Collect reviews, compare recommendations and record engineering decisions.</p>
+      {projects && <section className={css.example}>
+        <div><small>FICTIONAL EXAMPLE</small><h2>Payment Gateway Architecture</h2>
+        <p>Compare four reviews, trace duplicate advice and inspect conflicting retry policies.</p></div>
+        <button className={css.demo} disabled={opening} onClick={demo}>{opening?'Opening…':'Explore Payment Gateway demo →'}</button></section>}
       {error ? <><p role="alert">{error}</p><button onClick={() => refresh(n => n+1)}>Retry</button></>
         : !projects ? <p role="status">Opening workspace…</p>
         : !projects.length ? <p>Create a project to collect reviews for a technical decision.</p>
         : projects.map(project => <article key={project.id}>
           <Folder aria-hidden color="#8caeff" size={20}/>
-          <div><h2><Link to={'/projects/'+project.id+'/findings'}>{project.name}</Link></h2><p>{project.description}</p></div>
+          <div><h2><Link to={'/projects/'+project.id+'/findings'}>{project.name}</Link></h2><p>{project.description}</p>{project.counts&&<small>{project.counts.reviews} reviews · {project.counts.findings} findings · Revision {project.revision}</small>}</div>
           <button aria-label={'Edit '+project.name} onClick={() => setAction({kind:'edit',project})}><Pencil size={16}/></button>
           <button aria-label={'Delete '+project.name} onClick={() => setAction({kind:'delete',project})}><Trash2 size={16}/></button>
         </article>)}
+      <p className={css.notice}>Guest workspaces expire seven days after first use. Return in this browser and export your decisions before expiry.</p>
     </main>
     {action && <Editor action={action} token={token.current} close={saved => {
       setAction(undefined)

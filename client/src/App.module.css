@@ -2,7 +2,7 @@ body { margin:0; background:#090a0d; color:#f3f5fa; font:15px/1.6 'Geist Variabl
 header,section,button { display:flex; align-items:center; gap:10px }
 header { padding:0 24px; height:56px; font-size:19px; font-weight:700; border-bottom:1px solid #282c35 }
 .content { max-width:560px; margin:10vh auto; padding:0 24px }
-small { color:#8caeff; font-family:'Geist Mono Variable',monospace }
+small { color:#8caeff }
 h1 { font-size:clamp(24px,4vw,32px); line-height:1.2; margin:12px 0 }
 p { color:#a9b1c0 }
 section { flex-wrap:wrap; justify-content:space-between; border-top:1px solid #282c35; padding-top:20px; margin-top:24px }

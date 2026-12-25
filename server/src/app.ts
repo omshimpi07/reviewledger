@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler } from 'express'
+import {rateLimit} from 'express-rate-limit'
 import helmet from 'helmet'
 import { resolve } from 'node:path'
 import type { Db } from 'mongodb'
@@ -10,6 +11,7 @@ import { GUEST_LIFETIME_MS, createWorkspaceSessionMiddleware } from './database/
 import type { Store } from 'express-session'
 
 interface SessionOptions {
+  production?:boolean
   db: Db
   origin: string
   store: Store
@@ -18,14 +20,23 @@ interface SessionOptions {
 
 export function createApp(clientDir?: string, sessions?: SessionOptions) {
   const app = express()
-  app.use(helmet({ strictTransportSecurity: false, contentSecurityPolicy: {
+  if(sessions?.production) app.set('trust proxy',1)
+  app.use(sessions?.production ? helmet() : helmet({ strictTransportSecurity: false, contentSecurityPolicy: {
     directives: { upgradeInsecureRequests: null }
   }}))
   app.get('/health', (_, res) => {
     res.set('Cache-Control', 'no-store').json({ data: { service: 'ReviewLedger', status: 'ok' } })
   })
   if (sessions) {
-    app.use('/api', createWorkspaceSessionMiddleware(sessions.store, sessions.secret))
+    app.get('/ready',async(_,res)=>{
+      try {
+        await sessions.db.command({ping:1},{timeoutMS:2500})
+        res.sendStatus(200)
+      }catch{res.sendStatus(503)}
+    })
+    app.use('/api',rateLimit({windowMs:60000,limit:240,standardHeaders:true,legacyHeaders:false,
+      message:{error:{code:'RATE_LIMIT',message:'Please wait a minute before retrying.'}}}))
+    app.use('/api', createWorkspaceSessionMiddleware(sessions.store, sessions.secret,sessions.production))
   }
   app.use('/api', express.json({ limit: '1mb' }))
   if (sessions) {

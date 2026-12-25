@@ -1,6 +1,7 @@
 import { useEffect,useState } from 'react'
 import { Link,useParams,useNavigate,useBlocker } from 'react-router-dom'
-import { Layers,Folder,Download,Plus,Search,CheckCircle2,Circle,Clock,MinusCircle,ArrowLeft,Files,List,History } from 'lucide-react'
+import { Brand } from './Brand.js'
+import { Folder,Download,Plus,Search,CheckCircle2,Circle,Clock,MinusCircle,ArrowLeft,Files,List,History } from 'lucide-react'
 import { attention,call,message,reconsider,statuses,type Project,type Finding,type Entry,type Source } from './ledger.js'
 import { Analysis } from './Analysis.js'
 import { Compare } from './Compare.js'
@@ -73,7 +74,7 @@ function Ledger({id}:{id:string}){
     if(key){search('');select('All');open(false);navigate('/'+path+'/findings/'+key)}
   }
   return <div className={css.workspace} data-detail={!!findingId&&!!selected}>
-    <header><b><Layers color="#6797ff"/>ReviewLedger</b>
+    <header><b><Brand/>ReviewLedger</b>
       <Link to="/projects" onClick={e=>{if(!allow())e.preventDefault()}}><Folder size={18}/><span>{p.name}</span></Link>
       <a download href={'/api/v1/'+path+'/report'} title="Export saved Markdown"><Download size={17}/>Export</a><small>Guest</small>
     </header>
@@ -92,7 +93,7 @@ function Ledger({id}:{id:string}){
             return <button key={f.id} className="row" aria-pressed={selected===f} onClick={()=>{if(f!==selected||!findingId)go(f.id)}}>
               <Icon size={17}/><code>{f.number}</code>
               <span><strong>{f.title}</strong><small>{names(f)}{unresolved.has(f.id)&&<em> · Conflict</em>}{reconsider(f)&&' · New evidence'}</small></span>
-              <span>{f.decision.status}</span></button>
+              <span data-state={f.decision.status}>{f.decision.status}</span></button>
           })}
           {!rows.length&&<p>{p.findings.length?'No matches. Try another search or filter.':'Import a review to see recommendations and their sources.'}</p>}
         </div>
@@ -119,7 +120,7 @@ function Evidence({entry,review,id}:{entry:Entry;review:Source;id:string}){
     return ()=>c.abort()
   },[id,review.id])
   const {originalStart:a,originalEnd:b}=entry
-  return <article><strong><i>{review.reviewerName.slice(0,2).toUpperCase()}</i>{review.reviewerName} <small>{review.reviewerType}</small></strong>
+  return <article><strong><i>{review.reviewerName.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase()}</i>{review.reviewerName} <small>{review.reviewerType}</small></strong>
     <blockquote>{raw?raw.slice(a,b):error||'Loading original…'}</blockquote>
     {entry.wasEdited&&<p>Edited interpretation · {entry.displayText}</p>}
     {raw&&<details><summary>Original context</summary><pre>{raw.slice(0,a)}<mark>{raw.slice(a,b)}</mark>{raw.slice(b)}</pre></details>}

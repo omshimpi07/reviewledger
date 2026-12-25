@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import type { Server } from 'node:http'
 import { z } from 'zod'
+import { hosting } from './hosting.js'
 import { createApp } from './app.js'
 import { connectMongo, type MongoRuntime } from './database/mongo.js'
 
@@ -11,8 +12,9 @@ async function start(): Promise<void> {
   let runtime: MongoRuntime | undefined
   let server: Server | undefined
   try {
+    const config=hosting(process.env,port)
     runtime = await connectMongo()
-    server = await listen(runtime)
+    server = await listen(runtime,config)
     console.log('ReviewLedger listening on port', port)
     let shuttingDown = false
     const shutdown = () => {
@@ -38,15 +40,16 @@ async function start(): Promise<void> {
   }
 }
 
-function listen(runtime: MongoRuntime): Promise<Server> {
+function listen(runtime: MongoRuntime,config:ReturnType<typeof hosting>): Promise<Server> {
   return new Promise((resolve, reject) => {
     const app = createApp(client, {
       db: runtime.db,
-      origin: new URL(process.env.APP_ORIGIN ?? ('http://127.0.0.1:' + port)).origin,
+      origin: config.origin,
+      production:config.production,
       store: runtime.sessionStore,
       secret: runtime.sessionSecret
     })
-    const listeningServer = app.listen(port, '127.0.0.1', () => resolve(listeningServer))
+    const listeningServer = app.listen(port, config.host, () => resolve(listeningServer))
     listeningServer.once('error', reject)
   })
 }

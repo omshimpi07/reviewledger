@@ -45,7 +45,7 @@ export function connectMongo(config = readMongoConfig()): Promise<MongoRuntime> 
 
 async function openRuntime(config: MongoConfig): Promise<MongoRuntime> {
   const parsedConfig = configSchema.parse(config)
-  const client = new MongoClient(parsedConfig.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
+  const client = new MongoClient(parsedConfig.MONGODB_URI, { serverSelectionTimeoutMS: 5000, maxPoolSize: 10, ...(process.env.NODE_ENV==='production'?{tls:true}:{}) })
 
   try {
     await client.connect()
@@ -85,7 +85,8 @@ declare module 'express-session' {
 
 export function createWorkspaceSessionMiddleware(
   store: Store,
-  secret: string
+  secret: string,
+  production=false
 ): RequestHandler {
   return session({
     name: 'reviewledger.sid',
@@ -97,7 +98,7 @@ export function createWorkspaceSessionMiddleware(
     cookie: {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      secure: production,
       maxAge: GUEST_LIFETIME_MS
     }
   })

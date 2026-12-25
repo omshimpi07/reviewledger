@@ -8,6 +8,7 @@ import {
   type WithId
 } from 'mongodb'
 import { z } from 'zod'
+import { sample } from '../fixtures/payment.js'
 import { exactGroupingKey, parseReviewText } from '../reviews/parser.js'
 
 export const MAX_PROJECT_BSON_BYTES = 8 * 1024 * 1024
@@ -95,6 +96,7 @@ const activitySchema = z.object({
 export const ProjectRecordSchema = z.object({
   _id: z.instanceof(ObjectId),
   workspaceId: z.string().min(1),
+  demo: z.literal(true).optional(),
   schemaVersion: z.number().int().positive(),
   revision: z.number().int().positive(),
   nextFindingNumber: z.number().int().positive(),
@@ -231,6 +233,7 @@ export function assertProjectBsonSize(project: ProjectRecord): number {
 
 export async function ensureProjectIndexes(db: Db): Promise<void> {
   const projects = db.collection<ProjectRecord>('projects')
+  await projects.createIndex({workspaceId:1,demo:1},{unique:true,partialFilterExpression:{demo:true}})
   await projects.createIndex({ workspaceId: 1, updatedAt: -1 }, { name: 'workspace_updated' })
   await projects.createIndex({ expiresAt: 1 }, { name: 'project_expiry', expireAfterSeconds: 0 })
   await projects.createIndex(
@@ -275,7 +278,8 @@ export async function createProject(
   workspaceId: string,
   guestExpiresAt: Date,
   input: CreateProjectInput,
-  now = new Date()
+  now = new Date(),
+  demo = false
 ): Promise<ProjectRecord> {
   const parsed = projectCreateSchema.parse(input)
   if (
@@ -294,7 +298,7 @@ export async function createProject(
 
   for (let projectSlot = 1; projectSlot <= MAX_PROJECTS_PER_WORKSPACE; projectSlot += 1) {
     if (usedSlots.has(projectSlot)) continue
-    const project: ProjectRecord = {
+    let project: ProjectRecord = {
       _id: new ObjectId(),
       workspaceId,
       schemaVersion: 1,
@@ -319,12 +323,24 @@ export async function createProject(
       updatedAt: now,
       expiresAt: guestExpiresAt
     }
+    if (demo) {
+      project.demo = true
+      for (const source of sample.reviews) {
+        const data = {...source,importId:randomUUID(),recommendations:parseReviewText(source.originalText)
+          .map(({start,end,text})=>({start,end,displayText:text}))}
+        project = makeImportCandidate(project,{...data,expectedRevision:project.revision},canonicalDigest(data),now).candidate
+      }
+    }
     assertProjectBsonSize(project)
     try {
       await collection.insertOne(project)
       return project
     } catch (error) {
       if (!isDuplicateKey(error)) throw error
+      if (demo) {
+        const existing = await collection.findOne({workspaceId,demo:true,expiresAt:{$gt:now}})
+        if (existing) return existing
+      }
     }
   }
   throw new ProjectPersistenceError('LIMIT_REACHED')

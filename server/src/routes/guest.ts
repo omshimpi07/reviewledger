@@ -40,7 +40,7 @@ export function guestRoutes(origin: string, lifetime: number) {
     guest.cookie.maxAge = guest.workspaceExpiresAt - Date.now()
     res.json({data:{csrfToken:guest.csrfToken, expiresAt:new Date(guest.workspaceExpiresAt)}})
   })
-  router.use('/projects', (req,res,next) => {
+  router.use(['/projects','/workspace/demo'], (req,res,next) => {
     const guest = req.session
     if (!guest.workspaceId || !guest.workspaceExpiresAt || guest.workspaceExpiresAt <= Date.now()) {
       res.status(401).json({error:{code:'SESSION_EXPIRED',message:'Open a guest workspace first'}})

@@ -8,7 +8,7 @@ test('real guest CRUD persists across reload and isolates browsers', async ({pag
   await click('New project')
   await page.getByLabel('Project name').fill('Payment Gateway')
   await click('Save project')
-  await expect(page.getByText('Payment Gateway')).toBeVisible()
+  await expect(page.getByRole('link',{name:'Payment Gateway',exact:true})).toBeVisible()
   await page.reload()
   await click('Edit Payment Gateway')
   await page.getByLabel('Project name').fill('Payment Gateway Architecture')

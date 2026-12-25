@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { Folder, Layers, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import css from './Projects.module.css'
 
 type Project = { id:string; name:string; description:string; revision:number }
@@ -20,6 +21,16 @@ export function Projects() {
   const [error, setError] = useState('')
   const [reload, refresh] = useState(0)
   const [action, setAction] = useState<Action>()
+  const navigate = useNavigate()
+  const [opening,setOpening] = useState(false)
+  async function demo(){
+    setOpening(true)
+    try {
+      const result=await api<{id:string}>('workspace/demo',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token.current},body:'{}'})
+      navigate('/projects/'+result.id+'/findings')
+    } catch(e) {setError(e instanceof Error ? e.message : 'Unable to open demo')}
+    finally {setOpening(false)}
+  }
   const token = useRef('')
   useEffect(() => {
     const controller = new AbortController()
@@ -51,12 +62,13 @@ export function Projects() {
         <h1>Projects</h1>
         {projects && <button onClick={() => setAction({kind:'create'})}><Plus size={16}/>New project</button>}
       </div>
+      {projects && <button className={css.demo} disabled={opening} onClick={demo}>{opening?'Opening…':'Explore Payment Gateway demo →'}</button>}
       {error ? <><p role="alert">{error}</p><button onClick={() => refresh(n => n+1)}>Retry</button></>
         : !projects ? <p role="status">Opening workspace…</p>
         : !projects.length ? <p>Create a project to collect reviews for a technical decision.</p>
         : projects.map(project => <article key={project.id}>
           <Folder aria-hidden color="#8caeff" size={20}/>
-          <div><h2>{project.name}</h2><p>{project.description}</p></div>
+          <div><h2><Link to={'/projects/'+project.id+'/findings'}>{project.name}</Link></h2><p>{project.description}</p></div>
           <button aria-label={'Edit '+project.name} onClick={() => setAction({kind:'edit',project})}><Pencil size={16}/></button>
           <button aria-label={'Delete '+project.name} onClick={() => setAction({kind:'delete',project})}><Trash2 size={16}/></button>
         </article>)}

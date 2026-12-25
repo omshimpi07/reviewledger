@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import type { Db } from 'mongodb'
 import { guestRoutes } from './routes/guest.js'
 import { projectRoutes, projectErrors } from './routes/projects.js'
+import { ledgerRoutes } from './routes/ledger.js'
 import { reviewErrors, reviewRoutes } from './routes/reviews.js'
 import { GUEST_LIFETIME_MS, createWorkspaceSessionMiddleware } from './database/mongo.js'
 import type { Store } from 'express-session'
@@ -29,6 +30,7 @@ export function createApp(clientDir?: string, sessions?: SessionOptions) {
   app.use('/api', express.json({ limit: '1mb' }))
   if (sessions) {
     app.use('/api/v1', guestRoutes(sessions.origin, GUEST_LIFETIME_MS))
+    app.use('/api/v1', ledgerRoutes(sessions.db))
     app.use('/api/v1/projects', reviewRoutes(sessions.db))
     app.use('/api/v1/projects', projectRoutes(sessions.db))
     app.use(reviewErrors)

@@ -6,9 +6,27 @@ ReviewLedger helps developers organize technical reviews by project. Import inde
 
 [Projects](docs/screenshots/projects.png) · [Mobile workspace](docs/screenshots/mobile.png) · [Setup](#local-setup) · [Code0 activities](#development-record) · [Deployment](docs/DEPLOYMENT.md)
 
-## Try the fictional example
+## Two-minute walkthrough
 
-Choose **Explore Payment Gateway demo**. Open a finding with two reviewers and expand Original context. Record a decision, rationale and implementation status, then reload and inspect History. Export downloads a Markdown snapshot of the saved project. Opening the demo again preserves your changes.
+Start with [local setup](#local-setup). The demo runs locally without sign-up, Atlas or AI credentials.
+
+1. Choose **Explore Payment Gateway demo** in a fresh browser profile. Four fictional reviews produce **16 recommendations and 14 findings**. RL-001 shows two original sources for the same advice.
+2. Press **Ctrl+K** or **⌘K** in the findings list. Search for `timeout`. Compare RL-004 and RL-009. The proposed values differ. Clear search and use **Compare → Conflicts** to record the disagreement.
+3. Select RL-001, choose **Accepted**, enter a rationale and set **Implementation** to **In progress**. Save, refresh, then open **History**. On a phone, tap a row to open the inspector.
+4. Choose **Import review**, enter a fictional reviewer name and paste these lines. Select **Preview**, then **Commit review** once.
+
+~~~text
+- Add rate limiting to public API routes.
+- Alert on delayed settlement events.
+~~~
+
+The demo now has **18 recommendations and 15 findings**. RL-001 keeps its decision and flags new evidence. Open **Needs attention** to revisit it. Choose **Export** and confirm to download the saved Markdown report. Review quotations and names before sharing.
+
+## Working with your own reviews
+
+Choose **New project** to start from scratch. Use the pencil to edit project details and the trash icon to delete a project. Keep the same browser profile and hostname to retain access.
+
+Expand **Original context** to check each highlighted passage against the full review. Opening the demo again preserves your changes.
 
 To add feedback, choose **Import review**, enter the reviewer and paste numbered items, bullet points or paragraphs. Preview lets you edit interpretations without changing quotations. The parser fixes source boundaries at preview. If a paragraph needs splitting, revise the source before committing. Matching preserves case, punctuation, quantities and negation. A new occurrence on a decided finding flags it for reconsideration. Verification is recorded by the user.
 
@@ -25,15 +43,24 @@ Use Node 24, npm 11 and a running local MongoDB service. Clone the repository an
 ~~~sh
 git clone https://github.com/omshimpi07/reviewledger.git
 cd reviewledger
+npm ci
 ~~~
 
-Run `npm ci` in the repository root. Copy .env.example to .env.local only if the latter does not exist.
+Copy `.env.example` to `.env.local` in the repository root on first setup. Keep this file private. To generate a new session secret locally, run the following command in a private terminal and copy its output into the empty SESSION_SECRET field. Never share the output.
+
+~~~sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+~~~
+
+Choose either development or built mode. Restart the server after changing configuration.
 
 - Set MONGODB_URI to mongodb://127.0.0.1:27017 and MONGODB_DB to reviewledger.
 - Set SESSION_SECRET to a private random value of at least 32 characters. Keep it stable across restarts.
 - For development use PORT=3000 and APP_ORIGIN=http://localhost:5173. Run `npm run dev` and open http://localhost:5173.
 - For the built app set APP_ORIGIN=http://127.0.0.1:3000. Run `npm run build` then `npm start`. Open http://127.0.0.1:3000.
 - Leave provider keys empty and HOSTED_AI_ENABLED=false. No hosted dispatch is implemented.
+
+If the workspace fails to open, check that MongoDB is running and that the browser URL matches APP_ORIGIN exactly. A stale edit (409) requires copying your draft, refreshing and reviewing the newer revision before saving again.
 
 ## Architecture
 
@@ -57,7 +84,7 @@ The Vite client uses Lucide icons and local Geist fonts. Express serves the comp
 
 ## Verification
 
-A clean install of release 13f4397 passed 33 Vitest tests and 11 Playwright tests in Edge on Windows. The browser suite covers widths from 320 to 1920 pixels, imports, two guest contexts, review comparison, draft protection, reload and export. Simulated cases include proxy headers, database outage, network failure and selected CRUD responses. The restart probe and integration suite use real local MongoDB. No provider or live hosting tests are included.
+The M11 local release passed 36 Vitest tests and 13 Playwright tests in Edge on Windows. The browser suite covers widths from 320 to 1920 pixels, imports, two guest contexts, review comparison, draft protection, reload and export. Simulated cases include proxy headers, database outage, network failure and selected CRUD responses. The restart probe and integration suite use real local MongoDB. No provider or live hosting tests are included.
 
 Use a local MongoDB instance on port 27017. Tests use the disposable reviewledger_c01_test database. Test guest sessions expire by TTL.
 
@@ -66,6 +93,8 @@ Use a local MongoDB instance on port 27017. Tests use the disposable reviewledge
 - Run `npm run test:e2e` with Edge installed, or set BROWSER_CHANNEL=chrome with Chrome installed. Includes real browser CRUD and separate simulated failure cases.
 
 ## Development record
+
+The following three activities used the **Frigga Code0 VS Code extension**. Each entry describes the contribution, independent checks and outcome.
 
 C01 used Code0 to implement the MongoDB connection lifecycle, bounded project repository, unique quota slots, session foundation and integration tests. Independent verification exercised concurrent writes, a server restart and cross-guest requests. We moved guest creation behind explicit workspace bootstrap and tightened test database restrictions.
 

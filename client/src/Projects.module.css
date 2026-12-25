@@ -1,0 +1,23 @@
+.page { color-scheme:dark; font-size:14px; overflow-wrap:anywhere }
+.page header small { margin-left:auto; font-size:12px; font-weight:400 }
+.page main { max-width:900px; margin:40px auto; padding:0 16px }
+.row,.page article,.page footer { display:flex; align-items:center; gap:8px }
+.row { justify-content:space-between; margin-bottom:16px }
+.page article { border-top:1px solid #282c35; padding:16px 0 }
+.page article div { flex:1; min-width:0; margin-left:6px }
+.page h1,.page h2,.page p { margin:0 }
+.page h2 { font-size:16px }
+.page p,.page small { color:#a9b1c0 }
+.page p { margin:4px 0 12px }
+.page article p { margin:0; white-space:pre-wrap }
+.page article button,.page button[type=button] { background:transparent; padding:10px }
+.page button:hover { background:#244dc6 }
+.page button:disabled { opacity:.55; cursor:default }
+.page dialog { background:#15171c; color:inherit; border:1px solid #282c35; border-radius:10px; padding:20px; width:min(420px,calc(100% - 72px)) }
+.page dialog::backdrop { background:#000a }
+.page label { display:block; margin:12px 0 }
+.page input,.page textarea { display:block; box-sizing:border-box; width:100%; margin-top:6px; padding:8px; font:inherit; border:1px solid #75818a; border-radius:6px; background:#101216; resize:vertical }
+.page :focus-visible { outline:2px solid #8caeff; outline-offset:2px }
+.page footer { justify-content:flex-end; margin-top:20px }
+.page [role=alert] { color:#ff858f }
+@media(max-width:400px){.page header {padding:0 12px;font-size:16px}.page header small {font-size:10px}}

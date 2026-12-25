@@ -9,3 +9,6 @@ M0 foundation committed in 846ce92. Node 24.14, npm 11.9, Git 2.49, MongoDB serv
 - No database operations, business workflows, clean checkout or hosted deployment tested. Local HTTP only. No push or provider calls.
 - M1 next. Owner opens Code0 in this repository and requests C01 planning using .local/contracts.md. Review and approve the plan personally before implementation. Return the diff and observed results for independent verification against an isolated disposable database. Keep evidence outside Git.
 - C01 persistence, C02 review import, C03 matching and coverage, C04 inspector and decisions, C05 regression review all pending. M2–M9 remain open.
+
+## M1 in progress at 07:53 IST (12 h 12 min left)
+C01 prompt submitted by owner, awaiting plan and approval. Project controls at /projects use the planned API. Build, lint and four browser tests passed, including two simulated CRUD and stale edit tests. No real project storage tested. Next review the C01 plan with the owner before persistence implementation. Local only.

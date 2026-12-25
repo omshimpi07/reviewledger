@@ -27,3 +27,6 @@ d3a98b6 adds reviewer comparison, explicit conflicts, resolution and report inte
 
 ## Release review · 08:52 IST · 11 h 13 min to deadline
 13f4397 adds the new UI, driver update, Render blueprint and hosted security checks. Clean Git index export passed npm ci, npm audit (0 reported), lint, check, build, 33 Vitest tests, 11 Edge tests across ten widths, restart and fixture checks. Production HTTPS and outages simulated. Local /ready returned 200. M9 runbook and screenshots included. Private demo and submission drafts prepared outside Git. Pending owner authorization for hosting, live smoke checks if hosted, personal recording and submission. No provider calls.
+
+## M10 · 09:22 IST, 10 h 43 min to deadline
+a4b799b adds MongoDB quotas, local credential warnings, report confirmation and workspace removal. Local file ACL restricted separately. Type check, lint, build, 36 Vitest and 12 Edge tests, independent restart and payment checks passed. Security limitations in docs/SECURITY.md. Local only, no Redis, OAuth or AI. Next rehearse the demo and complete manual submission checks.

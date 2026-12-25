@@ -82,3 +82,7 @@ The [Render and Atlas runbook](docs/DEPLOYMENT.md) describes a single-service de
 Use fictional reviews. Guest identity belongs to a browser session and cannot be recovered after expiry or cookie loss. Limits include 25 reviews per project, 100 recommendations per import, 500 per project, 25,000 characters per review, 1 MiB JSON requests and an 8 MiB BSON ceiling. Imports stop at 6 MiB to reserve room for decisions. Reviewer labels and verification states are user supplied. Public AI dispatch is disabled.
 
 Future work includes revision comparison, reversible suggestion dismissal and broader multilingual matching evaluation.
+
+## Local security update
+
+See [security notes](docs/SECURITY.md) for persistent hourly budgets, privacy warnings, workspace deletion and verification results. Use fictional data. Export important records before clearing a session.

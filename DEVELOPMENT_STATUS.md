@@ -24,3 +24,6 @@ d3a98b6 adds reviewer comparison, explicit conflicts, resolution and report inte
 
 ## M6 verified at 08:43 IST, about 11 h 22 min remaining
 4f555c8 integrates C03 audit, top 50 suggestions and persisted pair dismissal. Three genuine Code0 activities recorded. All 20 probes run, 3 exact, 4/5 related, 5/8 guarded, 0/4 unrelated surfaced. Corrected version and quantity flags. Five anomaly checks passed. Build, type check, lint, 30 Vitest and 10 Edge tests including mocked failures passed, along with restart and Payment Gateway. Local hosting only. Next M8 release checks and M9 screenshots, demo script, deployment approval and submission. No live AI.
+
+## Release review · 08:52 IST · 11 h 13 min to deadline
+13f4397 adds the new UI, driver update, Render blueprint and hosted security checks. Clean Git index export passed npm ci, npm audit (0 reported), lint, check, build, 33 Vitest tests, 11 Edge tests across ten widths, restart and fixture checks. Production HTTPS and outages simulated. Local /ready returned 200. M9 runbook and screenshots included. Private demo and submission drafts prepared outside Git. Pending owner authorization for hosting, live smoke checks if hosted, personal recording and submission. No provider calls.

@@ -2,6 +2,10 @@
 
 ReviewLedger helps developers organize technical reviews by project. Import independent technical reviews, consolidate exact duplicates, inspect the original passages and export an engineering decision record. Guest projects persist across refreshes and server restarts.
 
+![Two original sources behind a single rate-limiting decision](docs/screenshots/findings.png)
+
+[Projects](docs/screenshots/projects.png) · [Mobile workspace](docs/screenshots/mobile.png) · [Setup](#local-setup) · [Code0 activities](#development-record) · [Deployment](docs/DEPLOYMENT.md)
+
 ## Try the fictional example
 
 Choose **Explore Payment Gateway demo**. Open a finding with two reviewers and expand Original context. Record a decision, rationale and implementation status, then reload and inspect History. Export downloads a Markdown snapshot of the saved project. Opening the demo again preserves your changes.
@@ -16,7 +20,14 @@ You can paste an optional document during project creation and inspect it above 
 
 ## Local setup
 
-Use Node 24, npm 11 and a running local MongoDB service. Run `npm ci` in the repository root. Copy .env.example to .env.local only if the latter does not exist.
+Use Node 24, npm 11 and a running local MongoDB service. Clone the repository and open its root in your terminal.
+
+~~~sh
+git clone https://github.com/omshimpi07/reviewledger.git
+cd reviewledger
+~~~
+
+Run `npm ci` in the repository root. Copy .env.example to .env.local only if the latter does not exist.
 
 - Set MONGODB_URI to mongodb://127.0.0.1:27017 and MONGODB_DB to reviewledger.
 - Set SESSION_SECRET to a private random value of at least 32 characters. Keep it stable across restarts.
@@ -30,7 +41,23 @@ React, React Router and CSS Modules use a same-origin Express 5 JSON API. TypeSc
 
 POST /api/v1/workspace establishes a guest with a same-origin JSON request and X-Requested-With set to ReviewLedger. Send the returned token in X-CSRF-Token for project writes. GET and POST /api/v1/projects list and create projects. GET, PATCH and DELETE /api/v1/projects/:id operate on an owned project. Include expectedRevision in PATCH and DELETE JSON. Stale writes return 409.
 
+The Vite client uses Lucide icons and local Geist fonts. Express serves the compiled client, API and deep links from one process. The native MongoDB driver shares a pool with connect-mongo. Each project embeds original reviews, UTF-16 ranges, findings, relationships and activity. A single conditional write checks workspace ownership, expiry and revision before updating the document. This keeps imports atomic but caps growth and makes concurrent editors reconcile stale changes.
+
+| API under /api/v1 | Operation |
+| --- | --- |
+| POST /workspace/demo | Create or reopen the guest’s fictional demo |
+| POST /projects/:id/reviews/preview | Return source ranges without saving |
+| POST /projects/:id/reviews | Save an import with an idempotency ID and expected revision |
+| GET /projects/:id/reviews/:reviewId | Read the original review |
+| PATCH /projects/:id/findings/:findingId | Record decision, rationale and implementation history |
+| POST /projects/:id/relationships | Link conflicting findings |
+| PATCH or DELETE /projects/:id/relationships/:link | Resolve, defer or unlink |
+| POST /projects/:id/keep-separate | Dismiss a suggested pair |
+| GET /projects/:id/report | Download the saved Markdown snapshot |
+
 ## Verification
+
+A clean install of release 13f4397 passed 33 Vitest tests and 11 Playwright tests in Edge on Windows. The browser suite covers widths from 320 to 1920 pixels, imports, two guest contexts, review comparison, draft protection, reload and export. Simulated cases include proxy headers, database outage, network failure and selected CRUD responses. The restart probe and integration suite use real local MongoDB. No provider or live hosting tests are included.
 
 Use a local MongoDB instance on port 27017. Tests use the disposable reviewledger_c01_test database. Test guest sessions expire by TTL.
 
@@ -46,4 +73,12 @@ C02 used Code0 for parsing, source offsets, exact grouping, atomic review import
 
 C03 used Code0 to develop the independent membership audit, similarity scoring and focused tests. Independent probes caught five kinds of deliberately damaged membership data. We expanded warnings for version strings, spelled quantities and issue IDs, then bounded scoring work by comparing at most 500 findings and generating explanations only for the top results. On a small fictional set the scorer surfaced four of five related pairs, five of eight caution cases and none of four unrelated pairs. It missed a rate-limiting paraphrase. The threshold is provisional and scores reflect wording only.
 
-Codex assisted with client and Express development, integration, independent tests and review. No Aura code has been imported. Geist licenses are in client/public. The server currently targets local HTTP only. Public hosting is pending.
+Codex assisted with client and Express development, integration, independent tests and review. No Aura code has been imported. Geist licenses are in client/public. The pre-existing Aura reference informed the review rules. This repository contains a new web implementation and no Aura history or user data.
+
+## Deployment and limits
+
+The [Render and Atlas runbook](docs/DEPLOYMENT.md) describes a single-service deployment. The hosted configuration has been tested locally with simulated proxy headers. No live deployment is claimed.
+
+Use fictional reviews. Guest identity belongs to a browser session and cannot be recovered after expiry or cookie loss. Limits include 25 reviews per project, 100 recommendations per import, 500 per project, 25,000 characters per review, 1 MiB JSON requests and an 8 MiB BSON ceiling. Imports stop at 6 MiB to reserve room for decisions. Reviewer labels and verification states are user supplied. Public AI dispatch is disabled.
+
+Future work includes revision comparison, reversible suggestion dismissal and broader multilingual matching evaluation.

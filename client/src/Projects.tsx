@@ -76,7 +76,7 @@ export function Projects() {
       <p className={css.intro}>Collect reviews, compare recommendations and record engineering decisions.</p>
       {projects && <section className={css.example}>
         <div><small>FICTIONAL EXAMPLE</small><h2>Payment Gateway Architecture</h2>
-        <p>Compare four reviews, trace duplicate advice and inspect conflicting retry policies.</p></div>
+        <p>Trace 16 recommendations to 14 findings across four reviews. Compare the proposed 10 and 60 second timeouts.</p></div>
         <button className={css.demo} disabled={opening} onClick={demo}>{opening?'Opening…':'Explore Payment Gateway demo →'}</button></section>}
       {error ? <><p role="alert">{error}</p><button onClick={() => refresh(n => n+1)}>Retry</button></>
         : !projects ? <p role="status">Opening workspace…</p>

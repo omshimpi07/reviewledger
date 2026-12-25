@@ -1,7 +1,7 @@
-import { useEffect,useState } from 'react'
+import { useEffect,useRef,useState } from 'react'
 import { Link,useParams,useNavigate,useBlocker } from 'react-router-dom'
 import { Brand } from './Brand.js'
-import { Folder,Download,Plus,Search,CheckCircle2,Circle,Clock,MinusCircle,ArrowLeft,Files,List,History } from 'lucide-react'
+import { Folder,Download,Plus,Search,CheckCircle2,Circle,Clock,MinusCircle,ArrowLeft,Files,List,History,ChevronDown,GitCompare,ChartNoAxesColumn,Split } from 'lucide-react'
 import { attention,call,message,reconsider,statuses,type Project,type Finding,type Entry,type Source } from './ledger.js'
 import { sensitive,warning } from './privacy.js'
 import { Analysis } from './Analysis.js'
@@ -20,6 +20,18 @@ function Ledger({id}:{id:string}){
   const [p,setProject]=useState<Project>()
   const [token,setToken]=useState('')
   const [error,fail]=useState('')
+  const searchBox=useRef<HTMLInputElement>(null)
+  useEffect(()=>{
+    function shortcut(event:KeyboardEvent){
+      const field=searchBox.current
+      if(!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=='k'||!field?.offsetWidth||field.disabled||document.querySelector('dialog[open]'))return
+      event.preventDefault()
+      field.focus()
+      field.select()
+    }
+    window.addEventListener('keydown',shortcut)
+    return ()=>window.removeEventListener('keydown',shortcut)
+  },[])
   const [query,search]=useState('')
   const [filter,select]=useState('All')
   const [analyzing,analyze]=useState(false)
@@ -76,23 +88,25 @@ function Ledger({id}:{id:string}){
   }
   return <div className={css.workspace} data-detail={!!findingId&&!!selected}>
     <header><b><Brand/>ReviewLedger</b>
-      <Link to="/projects" onClick={e=>{if(!allow())e.preventDefault()}}><Folder size={18}/><span>{p.name}</span></Link>
+      <Link to="/projects" onClick={e=>{if(!allow())e.preventDefault()}}><Folder size={18}/><span>{p.name}</span><ChevronDown size={16}/></Link>
       <a download onClick={e=>{if(!confirm('Download a plain-text report with reviewer names, quotations and decision notes? Check it before sharing.'))e.preventDefault()}} href={'/api/v1/'+path+'/report'} title="Export saved Markdown"><Download size={17}/>Export</a><small>Guest</small>
     </header>
     <div className="body">
-      <nav><Link to="/projects" aria-label="Projects" title="Projects" onClick={e=>{if(!allow())e.preventDefault()}}><Folder/></Link><List color="#8caeff"/></nav>
+      <nav><Link to="/projects" aria-label="Projects" title="Projects" onClick={e=>{if(!allow())e.preventDefault()}}><Folder/></Link><button aria-label="Find a recommendation" title="Search findings (Ctrl K)" disabled={dirty||saving} onClick={()=>searchBox.current?.focus()}><List/></button>
+        <button aria-label="Review differences" title="Compare reviews" disabled={dirty||saving||p.findings.length<2} onClick={()=>compare(true)}><GitCompare/></button>
+        <button aria-label="Audit recommendations" title="Coverage and suggestions" disabled={dirty||saving} onClick={()=>analyze(true)}><ChartNoAxesColumn/></button></nav>
       <main>
         <div className="bar"><h1>Findings <small>{p.findings.length}</small></h1>
           {p.findings.length>1&&<button className="compare" disabled={dirty||saving} onClick={()=>compare(true)}>Compare{unresolved.size?' · Conflicts':''}</button>}
           <button className="primary" disabled={dirty||saving} onClick={()=>open(true)}><Plus size={17}/>Import review</button></div>
         {p.document&&<details><summary>Project document · {p.document.title} · v{p.document.version}</summary><pre>{p.document.content}</pre></details>}
         <div className="tabs">{['All',...statuses,'Needs attention'].map(t=><button key={t} disabled={dirty||saving} aria-pressed={filter===t} onClick={()=>select(t)}>{t} <small>{p.findings.filter(f=>matches(f,t)).length}</small></button>)}</div>
-        <label className="search"><Search size={17}/><input type="search" aria-label="Search findings" placeholder="Search findings or reviewers…" disabled={dirty||saving} value={query} onChange={e=>search(e.target.value)}/></label>
+        <label className="search"><Search size={17}/><input ref={searchBox} aria-keyshortcuts="Control+k Meta+k" type="search" aria-label="Search findings" placeholder="Search findings or reviewers…" disabled={dirty||saving} value={query} onChange={e=>search(e.target.value)}/>{!query&&<kbd>Ctrl K</kbd>}</label>
         <div className="rows">
           {rows.map(f=>{
             const Icon=({Accepted:CheckCircle2,Deferred:Clock,Declined:MinusCircle} as Record<string,typeof Circle>)[f.decision.status]??Circle
-            return <button key={f.id} className="row" aria-pressed={selected===f} onClick={()=>{if(f!==selected||!findingId)go(f.id)}}>
-              <Icon size={17}/><code>{f.number}</code>
+            return <button key={f.id} className="row" aria-pressed={selected===f} onClick={()=>{if(f.id!==findingId)go(f.id)}}>
+              {unresolved.has(f.id)?<Split color="#f4c174" size={17}/>:<Icon size={17}/>}<code>{f.number}</code>
               <span><strong>{f.title}</strong><small>{names(f)}{unresolved.has(f.id)&&<em> · Conflict</em>}{reconsider(f)&&' · New evidence'}</small></span>
               <span data-state={f.decision.status}>{f.decision.status}</span></button>
           })}
@@ -152,7 +166,10 @@ function Inspector({p,token,f,entries,reviews,dirty,saving,mark,setSaving,back,r
   }
   return <aside>
     <button className="back" onClick={back}><ArrowLeft size={16}/>Findings</button>
-    <code>{f.number}</code><h2>{f.title}</h2>
+    <div className={css.meta}><code>{f.number}</code>
+      <span data-state={f.decision.status}>{f.decision.status}</span>
+      {p.relationships.some(r=>r.resolutionStatus!=='Resolved'&&r.findingIds.includes(f.id))&&<em>Unresolved conflict</em>}
+    </div><h2>{f.title}</h2>
     {reconsider(f)&&<p>New evidence · Review this decision again.</p>}
     <div className="tabs"><button aria-pressed={!history} onClick={()=>show(false)}>Evidence {f.recommendationIds.length}</button><button aria-pressed={history} onClick={()=>show(true)}><History size={15}/>History {events.length}</button></div>
     <div className="evidence">{history?events.length?events.map(a=><article key={a.id}><small>{new Date(a.createdAt).toLocaleString()}</small>

@@ -10,22 +10,22 @@
 .workspace small,.workspace code,.workspace summary{color:#a9b1c0;font-size:12px;font-weight:400}
 .workspace code{font-family:'Geist Mono Variable',monospace;white-space:nowrap}
 .workspace :global(.body){height:calc(100% - 56px);display:grid;grid-template-columns:64px minmax(0,1fr) 41%}
-.workspace nav{display:flex;align-items:center;flex-direction:column;gap:28px;padding-top:28px;background:#0d0f13;border-right:1px solid #282c35}
-.workspace main,.workspace aside{padding:20px 22px;min-width:0;overflow:auto;background:#101216}
+.workspace nav{display:flex;align-items:center;flex-direction:column;gap:12px;padding-top:16px;background:#0d0f13;border-right:1px solid #282c35}
+.workspace main,.workspace aside{padding:20px 22px;min-width:0;overflow:auto;background:#0d1015}
 .workspace main{display:flex;flex-direction:column}
-.workspace aside{background:#15171c;border-left:1px solid #303542}
+.workspace aside{background:#101318;border-left:1px solid #303542}
 .workspace :global(.bar){justify-content:space-between;flex-wrap:wrap}
-.workspace h1,.workspace h2{margin:6px 0 12px;font-size:22px;line-height:1.3}
+.workspace h1,.workspace h2{margin:6px 0 12px;font-size:24px;line-height:1.3}
 .workspace h1 small{font-size:17px}
 .workspace button{background:none;font-size:13px;padding:9px 12px;white-space:nowrap}
 .workspace button:hover{background:#20242c}
 .workspace button:disabled{opacity:.55;cursor:default}
-.workspace :global(.primary){background:#315ce5;font-weight:600}
+.workspace :global(.primary){background:#1855e8;font-weight:600}
 .workspace :global(.primary):hover{background:#244dc6}
 .workspace :global(.tabs){display:flex;overflow:auto;gap:10px;border-bottom:1px solid #353945;flex-shrink:0}
 .workspace :global(.tabs) button{border-radius:0;border-bottom:3px solid transparent;color:#b9c0cd;padding:10px 6px}
 .workspace :global(.tabs) button[aria-pressed=true]{border-color:#487aff;color:white;font-weight:600}
-.workspace input,.workspace textarea,.workspace select{display:block;padding:9px 12px;color:inherit;background:#101216;border:1px solid #59616e;border-radius:6px;width:100%;font:inherit;resize:vertical;margin:5px 0 12px}
+.workspace input,.workspace textarea,.workspace select{display:block;padding:9px 12px;color:inherit;background:#0d1015;border:1px solid #59616e;border-radius:6px;width:100%;font:inherit;resize:vertical;margin:5px 0 12px}
 .workspace :global(.search){position:relative;margin:16px 0}
 .workspace :global(.search) svg{position:absolute;left:12px;color:#a9b1c0}
 .workspace :global(.search) input{padding-left:38px;margin:0}
@@ -66,3 +66,29 @@
 .workspace input::placeholder,.workspace textarea::placeholder{color:#9ba6b8}
 @media(max-width:480px){.workspace :global(.bar) h1{width:100%}.workspace :global(.compare){margin-left:0}.workspace main{padding:12px}.workspace :global(.tabs){gap:4px;flex-wrap:wrap}.workspace :global(.tabs) button{padding:6px 5px}.workspace dialog{padding:16px}.workspace dialog :global(.bar){top:-16px}}
 @media(max-height:560px){.workspace main{display:block}.workspace :global(.rows){overflow:visible}}
+.workspace nav :is(a,button){padding:10px;border-radius:8px}
+.workspace nav a:hover{background:#20242c}
+.workspace nav button:first-of-type{background:#173981;color:#e1ebff}
+.workspace nav button:disabled{opacity:.4}
+.workspace kbd{position:absolute;right:10px;border:1px solid #444c5b;border-radius:4px;padding:2px 6px;color:#bcc5d5;font:12px 'Geist Mono Variable';pointer-events:none}
+.meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.workspace article strong{flex-wrap:wrap}
+.workspace article small{text-transform:capitalize}
+.workspace dialog h2{font-size:20px}
+.workspace dialog label,.workspace fieldset label{display:block;font-size:14px}
+.workspace :global(.row):hover{background:#162032}
+.workspace :global(.row)[aria-pressed=true]:hover{background:#20355f}
+@media(min-width:1101px){
+  .workspace,.workspace header{font-size:15px}
+  .workspace h1{font-size:28px}
+  .workspace button,.workspace :global(.search),.workspace [data-state]{font-size:14px}
+  .workspace :global(.row) strong{font-size:16px;line-height:1.35}
+  .workspace :global(.row) small,.workspace code,.workspace small,.workspace summary{font-size:13px}
+  .workspace :global(.tabs){gap:6px}
+  .workspace :global(.bar){margin-bottom:6px}
+  .workspace blockquote{font-size:16px}
+  .workspace aside fieldset{padding-top:20px}
+  .workspace aside label{font-weight:600}
+  .workspace aside :is(select,textarea){font-weight:400;font-size:15px}
+}
+@media(max-width:899px){.workspace kbd{display:none}}

@@ -35,3 +35,11 @@
 .page dialog{max-height:85dvh;overflow:auto}
 @media(max-width:480px){.page main{margin-top:20px}.page .example{padding:14px}.page .example .demo{font-size:13px;padding:9px}}
 .page .clear{color:#ffabb4;background:transparent;border:1px solid #71474c;font-size:13px}.page .clear:hover{background:#401b24}
+.page .example{flex-wrap:wrap;gap:18px}
+.page .example div{flex:1 1 320px}
+.page .example p,.page .notice{line-height:1.6}
+.page article button:hover{background:#1b2a47}
+.page article button:last-child:hover{background:#401b24;color:#ffabb4}
+.page input,.page textarea{color:inherit}
+.page article h2 a{display:inline-block;padding:4px 0}
+@media(min-width:900px){.page{font-size:15px}.page article small,.page .notice{font-size:14px}}

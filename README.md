@@ -1,5 +1,9 @@
 # ReviewLedger
 
+**[Watch the four-minute demo on Google Drive](https://drive.google.com/file/d/1i7uDUT_Tx2SyedsoDnHShERuiCE4SokK/view?usp=sharing)** · [Run locally](#local-setup) · [Code0 development record](#development-record)
+
+The walkthrough uses the local app, fictional payment reviews and synthetic narration. See how 16 recommendations become 14 findings, then follow a timeout disagreement through to the Markdown handoff.
+
 ReviewLedger helps developers organize technical reviews by project. Import independent technical reviews, consolidate exact duplicates, inspect the original passages and export an engineering decision record. Guest projects persist across refreshes and server restarts.
 
 ![Two original sources behind a single rate-limiting decision](docs/screenshots/findings.png)
@@ -97,6 +101,8 @@ Use a local MongoDB instance on port 27017. Tests use the disposable reviewledge
 The following three activities used the **Frigga Code0 VS Code extension**. Each entry describes the contribution, independent checks and outcome.
 
 C01 used Code0 to implement the MongoDB connection lifecycle, bounded project repository, unique quota slots, session foundation and integration tests. Independent verification exercised concurrent writes, a server restart and cross-guest requests. We moved guest creation behind explicit workspace bootstrap and tightened test database restrictions.
+
+[View the Code0 completion screenshot for MongoDB persistence](docs/screenshots/code0-mongodb.png). The 13 tests shown were the checks at that milestone. The release results are listed under [Verification](#verification).
 
 C02 used Code0 for parsing, source offsets, exact grouping, atomic review imports, replay handling and integration tests. An independent fixture exposed a dropped-span bug. The server now checks every submitted range against a freshly parsed preview. After the correction, four fictional reviews produced 16 recommendations and 14 open findings, with both duplicate pairs attributed. Browser checks covered edited text, decision history, competing saves, new evidence and Markdown output.
 

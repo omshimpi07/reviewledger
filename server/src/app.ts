@@ -1,8 +1,20 @@
 import express, { type ErrorRequestHandler } from 'express'
 import helmet from 'helmet'
 import { resolve } from 'node:path'
+import type { Db } from 'mongodb'
+import { guestRoutes } from './routes/guest.js'
+import { projectRoutes, projectErrors } from './routes/projects.js'
+import { GUEST_LIFETIME_MS, createWorkspaceSessionMiddleware } from './database/mongo.js'
+import type { Store } from 'express-session'
 
-export function createApp(clientDir?: string) {
+interface SessionOptions {
+  db: Db
+  origin: string
+  store: Store
+  secret: string
+}
+
+export function createApp(clientDir?: string, sessions?: SessionOptions) {
   const app = express()
   app.use(helmet({ strictTransportSecurity: false, contentSecurityPolicy: {
     directives: { upgradeInsecureRequests: null }
@@ -10,14 +22,22 @@ export function createApp(clientDir?: string) {
   app.get('/health', (_, res) => {
     res.set('Cache-Control', 'no-store').json({ data: { service: 'ReviewLedger', status: 'ok' } })
   })
+  if (sessions) {
+    app.use('/api', createWorkspaceSessionMiddleware(sessions.store, sessions.secret))
+  }
   app.use('/api', express.json({ limit: '1mb' }))
+  if (sessions) {
+    app.use('/api/v1', guestRoutes(sessions.origin, GUEST_LIFETIME_MS))
+    app.use('/api/v1/projects', projectRoutes(sessions.db))
+    app.use(projectErrors)
+  }
   const missing: express.RequestHandler = (_, res) => {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } })
   }
   app.use('/api', missing)
   if (clientDir) {
     app.use(express.static(clientDir))
-    app.get(['/', '/projects', '/projects/*path'], (_, res) => {
+    app.get(['/', '/status', '/projects', '/projects/*path'], (_, res) => {
       res.sendFile(resolve(clientDir, 'index.html'))
     })
   }

@@ -1,22 +1,33 @@
 # ReviewLedger
 
-ReviewLedger will help developers consolidate technical feedback while keeping each recommendation linked to its reviewer, original evidence and engineering decision.
-
-## Current build
-
-The React shell checks Express availability and supports retry. The server serves the Vite build and handles JSON errors. GET /health reports process availability only. Guest sessions, MongoDB persistence, imports, decisions and export are pending.
+ReviewLedger helps developers organize technical reviews by project. The current build supports isolated guest workspaces, project creation, editing, deletion and refresh persistence. Review imports, findings, decisions and export are under development.
 
 ## Local setup
 
-Use Node 24 and npm 11. Run npm ci from the repository root. No credentials are needed for M0.
+Use Node 24, npm 11 and a running local MongoDB service. Run `npm ci` in the repository root. Copy .env.example to .env.local only if the latter does not exist.
 
-- npm run dev runs Vite at http://localhost:5173 and Express on port 3000.
-- npm run build then npm start serves the production bundle at http://127.0.0.1:3000.
-- npm run check, npm run lint and npm test check TypeScript, ESLint and the Express tests.
-- npm run test:e2e after building runs Playwright against a temporary local server on port 4318. Install Microsoft Edge or set BROWSER_CHANNEL to chrome with Chrome installed.
+- Set MONGODB_URI to mongodb://127.0.0.1:27017 and MONGODB_DB to reviewledger.
+- Set SESSION_SECRET to a private random value of at least 32 characters. Keep it stable across restarts.
+- For development use PORT=3000 and APP_ORIGIN=http://localhost:5173. Run `npm run dev` and open http://localhost:5173.
+- For the built app set APP_ORIGIN=http://127.0.0.1:3000. Run `npm run build` then `npm start`. Open http://127.0.0.1:3000.
+- Leave provider keys empty and HOSTED_AI_ENABLED=false. No hosted dispatch is implemented.
 
-Keep .env.local in the root and use .env.example for variable names only. Only PORT is consumed so far. There is no hosted AI dispatch. The server uses loopback and local HTTP settings pending deployment hardening.
+## Architecture
+
+React, React Router and CSS Modules use a same-origin Express 5 JSON API. TypeScript and Zod define project boundaries. MongoDB stores bounded project documents and guest sessions. A unique workspace and slot index limits each guest to ten projects. A fixed seven-day deadline applies to the workspace and projects. Losing the browser cookie loses access.
+
+POST /api/v1/workspace establishes a guest with a same-origin JSON request and X-Requested-With set to ReviewLedger. Send the returned token in X-CSRF-Token for project writes. GET and POST /api/v1/projects list and create projects. GET, PATCH and DELETE /api/v1/projects/:id operate on an owned project. Include expectedRevision in PATCH and DELETE JSON. Stale writes return 409.
+
+## Verification
+
+Use a local MongoDB instance on port 27017. Tests use the disposable reviewledger_c01_test database. Test guest sessions expire by TTL.
+
+- `npm run check`, `npm run lint` and `npm test` cover types, lint, API handling and persistence.
+- After building, run `node tests/restart.mjs` for a process restart and direct database assertions.
+- Run `npm run test:e2e` with Edge installed, or set BROWSER_CHANNEL=chrome with Chrome installed. Includes real browser CRUD and separate simulated failure cases.
 
 ## Development record
 
-Codex assisted with the original TypeScript workspace, shell, Express setup and tests. Code0 activities are pending. No Aura source or history was imported. Geist font licenses are in client/public.
+C01 used Code0 to implement the MongoDB connection lifecycle, bounded project repository, unique quota slots, session foundation and integration tests. Independent verification exercised concurrent writes, a server restart and cross-guest requests. We moved guest creation behind explicit workspace bootstrap and tightened test database restrictions.
+
+Codex assisted with client and Express development, integration, independent tests and review. No Aura code has been imported. Geist licenses are in client/public. The server currently targets local HTTP only. Public hosting is pending.

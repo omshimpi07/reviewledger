@@ -19,9 +19,9 @@ export function App() {
   return <>
     <header><Layers color="#608cff" aria-hidden />ReviewLedger</header>
     <main className={styles.content}>
-      <small>M0 / Development</small>
+      <small>Service status</small>
       <h1>Technical review workspace</h1>
-      <p>Project storage is pending. You can check the connection to the Express server here.</p>
+      <p>This check confirms the Express server is reachable.</p>
       <section>
         <span role="status">{state}</span>
         <button disabled={state === 'Checking API…'} onClick={() => {

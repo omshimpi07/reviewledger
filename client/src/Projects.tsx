@@ -8,6 +8,7 @@ type Action = { kind:'create' } | { kind:'edit'|'delete'; project:Project }
 async function api<T>(path:string, options:RequestInit):Promise<T> {
   const response = await fetch('/api/v1/' + path, { ...options, cache:'no-store' })
   if (response.status === 204) return undefined as T
+  if (response.status === 422) throw Error('Guest workspaces allow up to ten projects.')
   if (response.status === 409) throw Error('This project changed. Copy your edits and refresh before trying again.')
   if (response.status === 401) throw Error('Session expired. Refresh to start a new workspace.')
   if (!response.ok) throw Error('Request failed (' + response.status + '). Check the workspace before retrying.')

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 for (const width of [1366, 320]) {
   test('production shell at ' + width, async ({ page, request }, info) => {
     await page.setViewportSize({ width, height:768 })
-    await page.goto('/')
+    await page.goto('/status')
     await expect(page.getByRole('status')).toHaveText('API online')
     await page.evaluate(() => document.fonts.ready)
     expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width)

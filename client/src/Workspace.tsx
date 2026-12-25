@@ -2,6 +2,7 @@ import { useEffect,useState } from 'react'
 import { Link,useParams,useNavigate,useBlocker } from 'react-router-dom'
 import { Layers,Folder,Download,Plus,Search,CheckCircle2,Circle,Clock,MinusCircle,ArrowLeft,Files,List,History } from 'lucide-react'
 import { attention,call,message,reconsider,statuses,type Project,type Finding,type Entry,type Source } from './ledger.js'
+import { Analysis } from './Analysis.js'
 import { Compare } from './Compare.js'
 import { Import } from './Import.js'
 import css from './Workspace.module.css'
@@ -19,6 +20,7 @@ function Ledger({id}:{id:string}){
   const [error,fail]=useState('')
   const [query,search]=useState('')
   const [filter,select]=useState('All')
+  const [analyzing,analyze]=useState(false)
   const [comparing,compare]=useState(false)
   const [importing,open]=useState(false)
   const [dirty,mark]=useState(false)
@@ -55,7 +57,8 @@ function Ledger({id}:{id:string}){
   const reviews=new Map(p.reviews.map(r=>[r.id,r]))
   const names=(f:Finding)=>Array.from(new Set(f.recommendationIds.map(k=>reviews.get(entries.get(k)!.reviewId)!.reviewerName))).join(' · ')
   const unresolved=new Set(p.relationships.filter(r=>r.resolutionStatus!=='Resolved').flatMap(r=>r.findingIds))
-  const matches=(f:Finding,t:string)=>t==='All'||(t==='Needs attention'?(attention(f)||unresolved.has(f.id)):f.decision.status===t)
+  const candidates=new Set(p.analysis.attentionIds)
+  const matches=(f:Finding,t:string)=>t==='All'||(t==='Needs attention'?(attention(f)||candidates.has(f.id)||unresolved.has(f.id)):f.decision.status===t)
   const rows=p.findings.filter(f=>matches(f,filter)&&[f.number,f.title,names(f),...f.recommendationIds.map(k=>entries.get(k)!.displayText)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   const selected=rows.find(f=>f.id===findingId)??rows[0]
   const allow=()=>!saving&&(!dirty||confirm('Discard unsaved decision changes?'))
@@ -93,10 +96,14 @@ function Ledger({id}:{id:string}){
           })}
           {!rows.length&&<p>{p.findings.length?'No matches. Try another search or filter.':'Import a review to see recommendations and their sources.'}</p>}
         </div>
-        <small>{p.reviews.length} reviews · {p.recommendations.length} recommendations · Revision {p.revision}</small>
+        <div className="audit">
+          <small>{p.reviews.length} reviews · {p.recommendations.length} recommendations · Revision {p.revision}</small>
+          <button disabled={dirty||saving} onClick={()=>analyze(true)}>Coverage · {p.coverage.status} / Suggestions {p.analysis.total}</button>
+        </div>
       </main>
       {selected?<Inspector key={selected.id+':'+p.revision} {...{p,token,entries,reviews,mark,saving,setSaving,dirty}} f={selected} back={()=>go()} reload={()=>reload()}/>:<aside><Files/><p>Select a finding to inspect evidence.</p></aside>}
     </div>
+    {analyzing&&<Analysis {...{p,token}} close={()=>analyze(false)} reload={()=>reload()} inspect={key=>{analyze(false);search('');select('All');go(key)}}/>}
     {comparing&&<Compare {...{p,token,selected}} close={()=>compare(false)} reload={()=>reload()} inspect={key=>{compare(false);search('');select('All');go(key)}}/>}
     {importing&&<Import p={p} token={token} close={()=>open(false)} done={reload}/>}
   </div>

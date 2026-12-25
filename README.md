@@ -10,7 +10,9 @@ To add feedback, choose **Import review**, enter the reviewer and paste numbered
 
 Choose **Compare** to see which findings two reviews share and which appear in only one. Select **Conflicts** to link opposing recommendations, such as the two different timeout values. Deferred conflicts stay in Needs attention. Resolving a conflict requires an explanation and leaves individual decisions unchanged. The report includes the pair, status and reasoning.
 
-You can paste an optional document during project creation and inspect it above the findings list. Similarity suggestions and independent membership auditing are pending.
+You can paste an optional document during project creation and inspect it above the findings list. Open **Coverage** below the findings list to trace each recorded recommendation to a finding, even when filters are active. This audit cannot determine whether parsing captured every idea.
+
+**Suggestions** ranks word overlap using the Jaccard score. A 45% threshold surfaces candidates, with up to 50 detailed explanations at a time. Compare shared terms and differences before deciding. **Keep separate** dismisses the pair for this project. Similarity never merges findings or decides conflicts.
 
 ## Local setup
 
@@ -41,5 +43,7 @@ Use a local MongoDB instance on port 27017. Tests use the disposable reviewledge
 C01 used Code0 to implement the MongoDB connection lifecycle, bounded project repository, unique quota slots, session foundation and integration tests. Independent verification exercised concurrent writes, a server restart and cross-guest requests. We moved guest creation behind explicit workspace bootstrap and tightened test database restrictions.
 
 C02 used Code0 for parsing, source offsets, exact grouping, atomic review imports, replay handling and integration tests. An independent fixture exposed a dropped-span bug. The server now checks every submitted range against a freshly parsed preview. After the correction, four fictional reviews produced 16 recommendations and 14 open findings, with both duplicate pairs attributed. Browser checks covered edited text, decision history, competing saves, new evidence and Markdown output.
+
+C03 used Code0 to develop the independent membership audit, similarity scoring and focused tests. Independent probes caught five kinds of deliberately damaged membership data. We expanded warnings for version strings, spelled quantities and issue IDs, then bounded scoring work by comparing at most 500 findings and generating explanations only for the top results. On a small fictional set the scorer surfaced four of five related pairs, five of eight caution cases and none of four unrelated pairs. It missed a rate-limiting paraphrase. The threshold is provisional and scores reflect wording only.
 
 Codex assisted with client and Express development, integration, independent tests and review. No Aura code has been imported. Geist licenses are in client/public. The server currently targets local HTTP only. Public hosting is pending.

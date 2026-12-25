@@ -8,6 +8,7 @@ import {
   type WithId
 } from 'mongodb'
 import { z } from 'zod'
+import { auditCoverage } from '../domain/analysis.js'
 import { sample } from '../fixtures/payment.js'
 import { exactGroupingKey, parseReviewText } from '../reviews/parser.js'
 
@@ -671,6 +672,7 @@ function makeImportCandidate(
     updatedAt: now
   }
   const result = ProjectRecordSchema.parse(candidate)
+  if (auditCoverage(result).status !== 'complete') throw new ReviewImportError('INVALID_SPANS')
   if (BSON.calculateObjectSize(result) > 6 * 1024 * 1024) {
     throw new ReviewImportError('DOCUMENT_TOO_LARGE')
   }

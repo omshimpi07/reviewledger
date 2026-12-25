@@ -4,7 +4,8 @@ export type Finding={id:string;number:string;title:string;recommendationIds:stri
 export type Source={id:string;reviewerName:string;reviewerType:string}
 export type Entry={id:string;reviewId:string;originalStart:number;originalEnd:number;displayText:string;wasEdited:boolean}
 export type Conflict={id:string;findingIds:string[];resolutionStatus:string;resolution:string;rationale:string}
-export type Project={document?:{title:string;content:string;version:number};relationships:Conflict[];id:string;name:string;revision:number;findings:Finding[];reviews:Source[];recommendations:Entry[];
+import type {CoverageAudit,PairSuggestionResult} from '../../server/src/domain/analysis.js'
+export type Project={coverage:CoverageAudit;analysis:PairSuggestionResult;document?:{title:string;content:string;version:number};relationships:Conflict[];id:string;name:string;revision:number;findings:Finding[];reviews:Source[];recommendations:Entry[];
   activity:{id:string;entityId:string;createdAt:string;nextValue:{decision:Decision;implementation:Progress}}[]}
 export const statuses=['Open','Accepted','Deferred','Declined']
 export const reconsider=(f:Finding)=>f.decision.status!=='Open' && f.membershipRevision>f.decision.reviewedMembershipRevision

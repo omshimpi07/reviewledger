@@ -1,4 +1,5 @@
 import { Router, type ErrorRequestHandler } from 'express'
+import { auditCoverage, suggestPairs } from '../domain/analysis.js'
 import { MongoError, type Db } from 'mongodb'
 import { z } from 'zod'
 import {
@@ -10,6 +11,7 @@ function workspaceView(p: ProjectRecord) {
   return {
     id:p._id.toHexString(), name:p.name, description:p.description,
     revision:p.revision, createdAt:p.createdAt, updatedAt:p.updatedAt, expiresAt:p.expiresAt,
+    coverage:auditCoverage(p), analysis:suggestPairs(p),
     document:p.document, findings:p.findings, relationships:p.relationships, activity:p.activity,
     recommendations:p.recommendations,
     reviews:p.reviews.map(({id, reviewerName, reviewerType, title, importedAt, documentVersion}) =>

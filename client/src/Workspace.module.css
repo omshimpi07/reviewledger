@@ -54,3 +54,4 @@
 .workspace header a[download]{flex:none;white-space:nowrap}.workspace header svg{flex:none}
 .workspace :global(.compare){margin-left:auto;border:1px solid #59616e}.workspace :global(.jump){text-align:left;white-space:normal;color:#a9c6ff}.workspace em{color:#f4c174;font-style:normal}.workspace dialog select{max-width:100%}.workspace dialog fieldset>div{margin:14px 0}
 .workspace main details{overflow:auto;max-height:30vh;flex:none}.workspace main summary{margin:6px 0}.workspace main pre{background:#15171c;padding:12px}
+.workspace :global(.audit){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}.workspace :global(.audit) button{color:#a9c6ff;background:#18284b;font-size:12px}.workspace dialog article small{display:block}.workspace dialog article em{display:block;margin-top:5px}

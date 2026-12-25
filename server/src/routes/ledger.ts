@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { randomUUID } from 'node:crypto'
 import type { Db } from 'mongodb'
 import { z } from 'zod'
+import { auditCoverage, suggestPairs } from '../domain/analysis.js'
 import { sample } from '../fixtures/payment.js'
 import { assertProjectBsonSize, createProject, getProject, ProjectPersistenceError, type ProjectRecord } from '../database/projects.js'
 
@@ -21,8 +22,13 @@ export function report(p:ProjectRecord) {
     p.reviews.length+' reviews · '+p.recommendations.length+' recommendations · '+p.findings.length+' findings',
     '## Reviewers', ...p.reviews.map((r,i)=>literal((i+1)+'. '+r.reviewerName+' ('+r.reviewerType+')')),
     '## Outstanding work']
+  const audit=auditCoverage(p)
+  lines.push('Membership audit — '+audit.status+' (recorded recommendations only)')
+  const related=suggestPairs(p)
+  const suggested=new Set(related.attentionIds)
+  lines.push('Pending similarity suggestions — '+related.total)
   const unresolved = p.relationships.filter(r=>r.type==='Conflicting' && r.resolutionStatus!=='Resolved')
-  const pending = p.findings.filter(f=>unresolved.some(r=>r.findingIds.includes(f.id)) || ['Open','Deferred'].includes(f.decision.status) ||
+  const pending = p.findings.filter(f=>suggested.has(f.id)||unresolved.some(r=>r.findingIds.includes(f.id)) || ['Open','Deferred'].includes(f.decision.status) ||
     f.membershipRevision>f.decision.reviewedMembershipRevision ||
     (f.decision.status==='Accepted' && f.implementation?.status!=='Verified'))
   lines.push(pending.map(f=>f.number).join(', ') || 'None recorded.')
@@ -89,6 +95,26 @@ export function ledgerRoutes(db:Db) {
       throw new ProjectPersistenceError('STALE_REVISION')
     }
     res.json({data:{revision:p.revision}})
+  })
+  router.post('/projects/:id/keep-separate',async(req,res)=>{
+    const {expectedRevision,findingIds}=z.strictObject({
+      expectedRevision:z.number().int().positive(),findingIds:z.tuple([z.uuid(),z.uuid()])
+    }).parse(req.body)
+    const workspaceId=req.session.workspaceId!
+    const project=await getProject(db,workspaceId,req.params.id)
+    if(project.revision!==expectedRevision) throw new ProjectPersistenceError('STALE_REVISION')
+    const [left,right]=findingIds.sort()
+    if(!suggestPairs(project).suggestions.some(s=>s.leftFindingId===left&&s.rightFindingId===right)){
+      res.status(422).json({error:{code:'UNKNOWN_PAIR',message:'Choose a current suggestion.'}})
+      return
+    }
+    const now=new Date()
+    const event={id:randomUUID(),type:'pair.dismissed',entityId:left+':'+right,previousValue:null,nextValue:'Separate',createdAt:now}
+    assertProjectBsonSize({...project,revision:expectedRevision+1,updatedAt:now,activity:[...project.activity,event]})
+    const result=await collection.updateOne({_id:project._id,workspaceId,revision:expectedRevision,expiresAt:{$gt:now}},
+      {$push:{activity:event},$set:{updatedAt:now},$inc:{revision:1}})
+    if(!result.matchedCount)throw new ProjectPersistenceError('STALE_REVISION')
+    res.json({data:{revision:expectedRevision+1}})
   })
   const relationships='/projects/:id/relationships'
   const version=z.strictObject({expectedRevision:z.number().int().positive()})

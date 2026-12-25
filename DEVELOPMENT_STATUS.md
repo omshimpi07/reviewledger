@@ -12,3 +12,6 @@ M0 foundation committed in 846ce92. Node 24.14, npm 11.9, Git 2.49, MongoDB serv
 
 ## M1 in progress at 07:53 IST (12 h 12 min left)
 C01 prompt submitted by owner, awaiting plan and approval. Project controls at /projects use the planned API. Build, lint and four browser tests passed, including two simulated CRUD and stale edit tests. No real project storage tested. Next review the C01 plan with the owner before persistence implementation. Local only.
+
+## M1 and local M2 verified at 08:07 IST, about 11 h 58 min left
+8f2928c implements guest CRUD and MongoDB. Code0 C01 reviewed and integrated. Type check, lint, build, 13 Vitest tests, 5 Edge tests (one real CRUD, two simulated CRUD, two shell) and node tests/restart.mjs passed after moving workspace creation to explicit bootstrap and correcting the expiry test. Local production bundle only. Hosting and external AI disabled. Test sessions expire via TTL. M3 next, owner runs C02 from .local/C02.txt in Code0, then inspect diff and independently verify. C03 remains reserved.

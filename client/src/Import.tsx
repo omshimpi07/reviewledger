@@ -1,4 +1,5 @@
 import { useRef,useEffect,useState } from 'react'
+import { sensitive,warning } from './privacy.js'
 import { call,message,type Project } from './ledger.js'
 type Span={start:number;end:number;text:string;displayText:string}
 export function Import({p,token,close,done}:{p:Project;token:string;close:()=>void;done:(id:string)=>Promise<void>}) {
@@ -14,6 +15,7 @@ export function Import({p,token,close,done}:{p:Project;token:string;close:()=>vo
   async function submit(){
     const path='projects/'+p.id+'/reviews'
     const data={reviewerName:name,reviewerType:type,originalText:raw}
+    if(sensitive(name,raw,...rows.map(r=>r.displayText))){fail(warning);return}
     setBusy(true);fail('')
     try {
       if(!rows.length){
@@ -32,6 +34,7 @@ export function Import({p,token,close,done}:{p:Project;token:string;close:()=>vo
       <h2>{rows.length?'Preview · '+rows.length+' recommendations':'Import review'}</h2>
       <fieldset disabled={busy}>
       {!rows.length ? <>
+        <p>Original text is stored with the project. Remove secrets and personal data before preview.</p>
         <label>Reviewer name<input autoFocus required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
         <label>Reviewer type<select value={type} onChange={e=>setType(e.target.value)}><option value="human">Human</option><option value="ai">AI</option><option value="other">Other</option></select></label>
         <label>Original review<textarea required maxLength={25000} rows={9} placeholder="Paste bullets, numbered items or paragraphs" value={raw} onChange={e=>setRaw(e.target.value)}/></label>

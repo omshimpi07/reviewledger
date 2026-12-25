@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
+import {sensitive,warning} from './privacy.js'
 import {call,message,type Project,type Finding,type Conflict} from './ledger.js'
 
 type Props={p:Project;token:string;selected?:Finding;close:()=>void;reload:()=>Promise<void>;inspect:(id:string)=>void}
@@ -24,6 +25,7 @@ export function Compare({p,token,selected,close,reload,inspect}:Props){
     ['Only in second review',r.filter(f=>!l.includes(f))]
   ]
   async function write(method:string,id='',fields:object={}){
+    if(sensitive(...Object.values(fields).map(String))){fail(warning);return}
     setBusy(true);fail('')
     try{
       await call('projects/'+p.id+'/relationships'+(id?'/'+id:''),token,{expectedRevision:p.revision,...fields},method)

@@ -3,6 +3,7 @@ import { Link,useParams,useNavigate,useBlocker } from 'react-router-dom'
 import { Brand } from './Brand.js'
 import { Folder,Download,Plus,Search,CheckCircle2,Circle,Clock,MinusCircle,ArrowLeft,Files,List,History } from 'lucide-react'
 import { attention,call,message,reconsider,statuses,type Project,type Finding,type Entry,type Source } from './ledger.js'
+import { sensitive,warning } from './privacy.js'
 import { Analysis } from './Analysis.js'
 import { Compare } from './Compare.js'
 import { Import } from './Import.js'
@@ -76,7 +77,7 @@ function Ledger({id}:{id:string}){
   return <div className={css.workspace} data-detail={!!findingId&&!!selected}>
     <header><b><Brand/>ReviewLedger</b>
       <Link to="/projects" onClick={e=>{if(!allow())e.preventDefault()}}><Folder size={18}/><span>{p.name}</span></Link>
-      <a download href={'/api/v1/'+path+'/report'} title="Export saved Markdown"><Download size={17}/>Export</a><small>Guest</small>
+      <a download onClick={e=>{if(!confirm('Download a plain-text report with reviewer names, quotations and decision notes? Check it before sharing.'))e.preventDefault()}} href={'/api/v1/'+path+'/report'} title="Export saved Markdown"><Download size={17}/>Export</a><small>Guest</small>
     </header>
     <div className="body">
       <nav><Link to="/projects" aria-label="Projects" title="Projects" onClick={e=>{if(!allow())e.preventDefault()}}><Folder/></Link><List color="#8caeff"/></nav>
@@ -139,6 +140,7 @@ function Inspector({p,token,f,entries,reviews,dirty,saving,mark,setSaving,back,r
     set(next);mark(JSON.stringify(next)!==JSON.stringify(initial))
   }
   async function save(){
+    if(sensitive(draft.rationale,draft.note)){fail(warning);return}
     const accepted=draft.decision==='Accepted'
     if(!accepted&&f.implementation&&!confirm('Remove active implementation tracking? History will be retained.'))return
     setSaving(true);fail('')

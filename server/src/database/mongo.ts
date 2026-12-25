@@ -51,6 +51,7 @@ async function openRuntime(config: MongoConfig): Promise<MongoRuntime> {
     await client.connect()
     const db = client.db(parsedConfig.MONGODB_DB)
     await ensureProjectIndexes(db)
+    await db.collection('usage_limits').createIndex({expiresAt:1},{expireAfterSeconds:0})
     await db.collection('sessions').createIndex({expires:1},{expireAfterSeconds:0})
     const sessionStore = MongoStore.create({
       client,

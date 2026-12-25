@@ -28,7 +28,7 @@ export function createApp(clientDir?: string, sessions?: SessionOptions) {
     res.set('Cache-Control', 'no-store').json({ data: { service: 'ReviewLedger', status: 'ok' } })
   })
   if (sessions) {
-    app.get('/ready',async(_,res)=>{
+    app.get('/ready',rateLimit({windowMs:60000,limit:90}),async(_,res)=>{
       try {
         await sessions.db.command({ping:1},{timeoutMS:2500})
         res.sendStatus(200)
@@ -36,11 +36,18 @@ export function createApp(clientDir?: string, sessions?: SessionOptions) {
     })
     app.use('/api',rateLimit({windowMs:60000,limit:240,standardHeaders:true,legacyHeaders:false,
       message:{error:{code:'RATE_LIMIT',message:'Please wait a minute before retrying.'}}}))
-    app.use('/api', createWorkspaceSessionMiddleware(sessions.store, sessions.secret,sessions.production))
+    const session=createWorkspaceSessionMiddleware(sessions.store,sessions.secret,sessions.production)
+    app.use('/api',(req,res,next)=>session(req,res,(err?:unknown)=>{
+      if(err||!req.session){
+        res.status(503).json({error:{code:'SESSION_UNAVAILABLE',message:'Session service unavailable'}})
+        return
+      }
+      next()
+    }))
   }
   app.use('/api', express.json({ limit: '1mb' }))
   if (sessions) {
-    app.use('/api/v1', guestRoutes(sessions.origin, GUEST_LIFETIME_MS))
+    app.use('/api/v1', guestRoutes(sessions.origin, GUEST_LIFETIME_MS,sessions.db,sessions.secret))
     app.use('/api/v1', ledgerRoutes(sessions.db))
     app.use('/api/v1/projects', reviewRoutes(sessions.db))
     app.use('/api/v1/projects', projectRoutes(sessions.db))

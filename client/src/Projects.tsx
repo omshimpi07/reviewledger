@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { Folder, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import { sensitive,warning } from './privacy.js'
 import { Brand } from './Brand.js'
 import css from './Projects.module.css'
 
@@ -10,6 +11,7 @@ type Action = { kind:'create' } | { kind:'edit'|'delete'; project:Project }
 async function api<T>(path:string, options:RequestInit):Promise<T> {
   const response = await fetch('/api/v1/' + path, { ...options, cache:'no-store' })
   if (response.status === 204) return undefined as T
+  if (response.status === 429) throw Error('Usage limit reached. Please wait before trying again.')
   if (response.status === 422) throw Error('Guest workspaces allow up to ten projects.')
   if (response.status === 409) throw Error('This project changed. Copy your edits and refresh before trying again.')
   if (response.status === 401) throw Error('Session expired. Refresh to start a new workspace.')
@@ -24,6 +26,14 @@ export function Projects() {
   const [action, setAction] = useState<Action>()
   const navigate = useNavigate()
   const [opening,setOpening] = useState(false)
+  async function clearWorkspace(){
+    if(prompt('Delete every project and end this guest session? Downloaded reports will remain. Type DELETE to confirm.')!=='DELETE')return
+    setOpening(true)
+    try {
+      await api('workspace/clear',{method:'DELETE',headers:{'Content-Type':'application/json','X-CSRF-Token':token.current},body:JSON.stringify({confirm:'DELETE'})})
+      window.location.replace('/projects')
+    }catch{setError('Could not confirm workspace deletion. Reload to check.');setOpening(false)}
+  }
   async function demo(){
     setOpening(true)
     try {
@@ -78,6 +88,7 @@ export function Projects() {
           <button aria-label={'Delete '+project.name} onClick={() => setAction({kind:'delete',project})}><Trash2 size={16}/></button>
         </article>)}
       <p className={css.notice}>Guest workspaces expire seven days after first use. Return in this browser and export your decisions before expiry.</p>
+      {projects&&<button className={css.clear} disabled={opening} onClick={clearWorkspace}>Clear guest workspace</button>}
     </main>
     {action && <Editor action={action} token={token.current} close={saved => {
       setAction(undefined)
@@ -101,6 +112,7 @@ function Editor({action,token,close}:{action:Action;token:string;close:(saved:bo
     return () => element.close()
   }, [])
   async function save() {
+    if(!deleting&&sensitive(name,description,content)){setError(warning);return}
     setBusy(true)
     setError('')
     try {
@@ -126,6 +138,7 @@ function Editor({action,token,close}:{action:Action;token:string;close:(saved:bo
         <button type="button" aria-label="Close" disabled={busy} onClick={() => close(false)}><X size={18}/></button>
       </div>
       {deleting ? <p>Delete “{project?.name}” and all its reviews? This cannot be undone.</p> : <>
+        <p>Use fictional or redacted material. Avoid credentials and private data.</p>
         <label>Project name<input required maxLength={120} value={name} disabled={busy} onChange={e => setName(e.target.value)}/></label>
         <label>Description (optional)<textarea rows={4} maxLength={2000} value={description} disabled={busy} onChange={e => setDescription(e.target.value)}/></label>
         {!project&&<label>Project document (optional)<textarea rows={3} value={content} disabled={busy} maxLength={100000} onChange={e=>setContent(e.target.value)}/></label>}

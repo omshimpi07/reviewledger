@@ -34,3 +34,4 @@
 .page article small{font-size:12px}
 .page dialog{max-height:85dvh;overflow:auto}
 @media(max-width:480px){.page main{margin-top:20px}.page .example{padding:14px}.page .example .demo{font-size:13px;padding:9px}}
+.page .clear{color:#ffabb4;background:transparent;border:1px solid #71474c;font-size:13px}.page .clear:hover{background:#401b24}

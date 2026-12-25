@@ -18,3 +18,6 @@ C01 prompt submitted by owner, awaiting plan and approval. Project controls at /
 
 ## 08:28 IST, about 11 h 37 min remaining
 C02 complete in c6e8dec. Independent Payment Gateway test caught missing source spans accepted (201). Fixed, verified 4/16/14, replay and source attribution. 7db1bc7 adds M3 preview, M4 evidence, M5 decision workflow and M7 demo/export. Build, check, lint, 20 server tests, 7 browser tests including simulated failures, restart and private fixture checks passed. Mobile export wrapping fixed. No public deployment. Drafts may be lost on navigation via browser history. Next owner Code0 C03 via .local/C03.txt, verify against private probes, wire M6, finish M8/M9 and submission. No live providers.
+
+## 08:34 IST, about 11 h 31 min remaining
+d3a98b6 adds reviewer comparison, explicit conflicts, resolution and report integration, optional document at project creation, and Back navigation guard. Verified locally with 20 server tests, 9 Edge tests (including simulated failures), type check, lint, production build, Payment Gateway probe and process restart. Comparison and resolution captures are private. C03 is pending owner participation for similarity and independent coverage. Next run .local/C03.txt, review changes and test private probes. Deployment, final documentation and recording pending.
